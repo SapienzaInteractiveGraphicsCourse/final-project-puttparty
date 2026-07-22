@@ -1,10 +1,65 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <title>Interactive Graphics Project - PuttParty</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smashy Karts</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./js/lib/three.module.js",
+      "three/addons/": "./js/lib/addons/"
+    }
+  }
+  </script>
 </head>
 <body>
-    <h1>Setup</h1>
+  <canvas id="gl"></canvas>
+
+  <!-- ===================== MAIN MENU ===================== -->
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <h1 class="title">SMASHY&nbsp;KARTS</h1>
+      <p class="subtitle">Complete the laps before time runs out! (or something kills you)</p>
+
+      <div class="menu-block">
+        <label class="field">
+          <span>Difficulty</span>
+          <select id="difficulty">
+            <option value="easy">Easy — 240s, 5 lives</option>
+            <option value="normal" selected>Normal — 180s, 3 lives</option>
+            <option value="hard">Hard — 130s, 2 lives</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="opt-shadows" checked> Enable shadows</label>
+        <label class="check"><input type="checkbox" id="opt-bloom" checked> Enable bloom (glow)</label>
+      </div>
+
+      <button id="btn-play" class="btn btn-primary">PLAY</button>
+
+      <div class="controls-help">
+        <h3>Controls</h3>
+        <ul>
+          <li><b>W / ↑</b> accelerate &nbsp; <b>S / ↓</b> brake / reverse</li>
+          <li><b>A / ←</b> · <b>D / →</b> steer &nbsp; <b>Space</b> handbrake / drift</li>
+          <li><b>Shift</b> boost &nbsp; <b>J</b> jump</li>
+          <li><b>C</b> change camera &nbsp; <b>V</b> day / night &nbsp; <b>H</b> headlights</li>
+          <li><b>P / Esc</b> pause &nbsp; <b>R</b> respawn at checkpoint</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== LOADING ===================== -->
+  <div id="loading" class="overlay hidden">
+    <div class="panel">
+      <h2>Warming up the engine…</h2>
+      <div class="bar"><div id="bar-fill"></div></div>
+      <p id="loading-pct">0%</p>
+    </div>
+  </div>
+
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
