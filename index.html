@@ -61,5 +61,58 @@
   </div>
 
     <script type="module" src="js/main.js"></script>
+
+  <!-- ===================== SHOWROOM ===================== -->
+  <!-- Interactive model viewer. The controls mirror the course exercises:
+       3D transformations, texture mapping and Blinn-Phong shading. -->
+  <div id="showroom" class="overlay hidden" style="background: rgba(0,0,0,0.4); backdrop-filter: none;">
+    <div class="panel showroom-panel">
+      <h2>Showroom</h2>
+      <p class="sr-note">Anteprima 3D del veicolo — i controlli richiamano le esercitazioni del corso:
+        trasformazioni, texture mapping e shading Blinn-Phong.</p>
+
+      <div class="menu-block sr-controls">
+
+        <label class="field">
+          <span>Scegli la macchina</span>
+          <select id="model-select">
+            <option value="models/kart.glb">Kart Rosso</option>
+            <option value="models/kart2.glb">Truck Verde</option>
+            <option value="models/kart3.glb">Truck Viola</option>
+          </select>
+        </label>
+
+        <!-- project 2 — 3D transformations -->
+        <div class="sr-group">
+          <h3>Trasformazioni</h3>
+          <label class="check"><input type="checkbox" id="sr-auto-rot" checked> Rotazione automatica</label>
+          <label class="field"><span>Velocità di rotazione</span>
+            <input type="range" id="sr-rot" min="0" max="5" step="0.1" value="0.5"></label>
+        </div>
+
+        <!-- project 4 — Blinn-Phong shading -->
+        <div class="sr-group">
+          <h3>Shading (Blinn-Phong)</h3>
+          <label class="check"><input type="checkbox" id="sr-day"> Giorno (ambiente diurno)</label>
+          <label class="field"><span>Intensità luce</span>
+            <input type="range" id="sr-light" min="0" max="300" value="30"></label>
+          <label class="field"><span>Direzione luce</span>
+            <input type="range" id="sr-light-dir" min="0" max="360" value="40"></label>
+          <label class="field"><span>Lucentezza (speculare)</span>
+            <input type="range" id="sr-shine" min="0" max="100" value="40"></label>
+        </div>
+
+        <!-- project 3 — texture mapping & mesh -->
+        <div class="sr-group">
+          <h3>Texture &amp; Mesh</h3>
+          <label class="check"><input type="checkbox" id="sr-tex" checked> Mostra texture</label>
+          <label class="check"><input type="checkbox" id="sr-wire"> Wireframe (mesh)</label>
+        </div>
+
+      </div>
+      <button id="btn-start-race" class="btn btn-primary">START RACE</button>
+    </div>
+  </div>
+  
 </body>
 </html>
