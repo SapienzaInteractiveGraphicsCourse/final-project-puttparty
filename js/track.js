@@ -2,9 +2,8 @@
 // A CLOSED racing circuit. The centreline is a smooth *closed* Catmull-Rom curve,
 // densely sampled into a polyline that also powers the collision model
 // (nearest-point / lateral-offset queries). The drivable asphalt ribbon and the
-// red/white kerbs are generated procedurally (from scratch); the trackside
-// furniture and scenery (barriers, cones, fences, grandstands, tents, trees,
-// light posts, billboards, banner-tower start gantry) are placed using pieces of
+// red/white kerbs are generated procedurally; the trackside
+// furniture and scenery are placed using pieces of
 // the Kenney "Racing Kit" (CC0) — static meshes only, no imported animation.
 
 import * as THREE from 'three';
@@ -196,28 +195,108 @@ export class Track {
     }
   }
 
-  // Kenney safety barriers (alternating red/white) just outside the kerb,
-  // laid END-TO-END so their long axis runs PARALLEL to the driving direction.
+  // Kenney safety barriers just outside the kerb
   _buildBarriers(scene) {
     if (!this.props) return;
     const group = new THREE.Group();
     const barrierLen = this.props.size('barrierRed').x || 1.5;  // long axis
-    const step = Math.max(1.2, barrierLen * 0.92);
-    let n = 0;
-    for (let d = 0; d < this.length; d += step, n++) {
+    const step = Math.max(0.6, barrierLen * 0.45);              // fine sampling
+    const minGap = barrierLen * 0.9;                            // spacing between barriers
+    const last = { '-1': null, '1': null };                    // last placed pos per side
+    const cnt = { '-1': 0, '1': 0 };                           // placed count per side (colour)
+    for (let d = 0; d < this.length; d += step) {
       const info = this.at(d);
       const { right } = this._basis(info.angle);
       for (const side of [-1, 1]) {
-        const name = (n + (side > 0 ? 0 : 1)) % 2 ? 'barrierWhite' : 'barrierRed';
+        const p = info.point.clone().addScaledVector(right, side * (HALF_W + 0.4));
+        const lp = last[side];
+        if (lp && p.distanceTo(lp) < minGap) continue;         // would overlap → skip
+        const name = cnt[side] % 2 ? 'barrierWhite' : 'barrierRed';
         if (!this.props.has(name)) continue;
         // +90° so the barrier's long side is parallel to the track edge
         const b = this.props.make(name, { rotY: info.angle + Math.PI / 2 });
-        const p = info.point.clone().addScaledVector(right, side * (HALF_W + 0.4));
         b.position.set(p.x, 0, p.z);
         group.add(b);
+        last[side] = p; cnt[side]++;
       }
     }
     scene.add(group);
     this.barriers = group;
   }
 
+  _buildCheckpointGates(scene) {
+    this.gateGroup = new THREE.Group();
+    for (const cp of this.checkpoints) {
+      const gate = new THREE.Group();
+      const r = new THREE.Vector3(Math.cos(cp.angle), 0, -Math.sin(cp.angle));
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x35c8ff, emissive: 0x0a4a6a, emissiveIntensity: 1.4, roughness: 0.4 });
+      cp.mat = postMat;
+      for (const side of [-1, 1]) {
+        const p = cp.pos.clone().addScaledVector(r, side * (HALF_W + 0.9));
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.4, 0.3), postMat);
+        post.position.set(p.x, 2.2, p.z);
+        gate.add(post);
+      }
+      const bar = new THREE.Mesh(new THREE.BoxGeometry((HALF_W + 0.9) * 2, 0.35, 0.3), postMat);
+      bar.position.copy(cp.pos); bar.position.y = 4.4; bar.rotation.y = cp.angle;
+      gate.add(bar);
+      cp.gate = gate;
+      this.gateGroup.add(gate);
+    }
+    scene.add(this.gateGroup);
+  }
+
+  _buildStartFinish(scene) {
+    const info = { point: this.startPos, angle: this.startAngle };
+    const { right } = this._basis(info.angle);
+
+    // checkered ground strip on the start/finish line
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, 3.2), this._checkerMat());
+    strip.rotation.x = -Math.PI / 2; strip.rotation.z = info.angle;
+    strip.position.copy(info.point); strip.position.y = 0.06;
+    strip.receiveShadow = true;
+    scene.add(strip);
+
+    // Kenney banner towers either side + a checkered overhead banner (hand-built)
+    const span = HALF_W + 1.4;
+    if (this.props) {
+      const towers = ['bannerTowerRed', 'bannerTowerGreen'];
+      for (let s = 0; s < 2; s++) {
+        const side = s === 0 ? -1 : 1;
+        const name = towers[s];
+        if (!this.props.has(name)) continue;
+        const t = this.props.make(name, { rotY: info.angle + (side < 0 ? 0 : Math.PI) });
+        const p = info.point.clone().addScaledVector(right, side * span);
+        t.position.set(p.x, 0, p.z);
+        scene.add(t);
+      }
+    }
+    // overhead checkered banner beam between the towers
+    const beamH = this.props ? Math.max(6.5, this.props.size('bannerTowerRed').y * 0.92) : 7;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(span * 2, 1.1, 0.25), this._checkerMat(6));
+    beam.position.copy(info.point); beam.position.y = beamH; beam.rotation.y = info.angle;
+    beam.castShadow = true;
+    scene.add(beam);
+
+    // hanging checkered flags near the line (Kenney)
+    if (this.props && this.props.has('flagCheckers')) {
+      for (const side of [-1, 1]) {
+        const f = this.props.make('flagCheckers', { rotY: info.angle });
+        const p = info.point.clone().addScaledVector(right, side * (HALF_W + 0.4));
+        f.position.set(p.x, 0.05, p.z);
+        scene.add(f);
+      }
+    }
+  }
+
+  // shortest distance from a world position to the track centreline
+  _distToTrack(x, z) {
+    let best = Infinity;
+    for (let i = 0; i < this.pts.length; i += 2) {
+      const dx = this.pts[i].x - x, dz = this.pts[i].z - z;
+      const d = dx * dx + dz * dz;
+      if (d < best) best = d;
+    }
+    return Math.sqrt(best);
+  }
+}
