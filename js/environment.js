@@ -3,22 +3,42 @@
 import * as THREE from 'three';
 
 function drawClouds(ctx, w, h) {
-  const top = h * 0.04, bottom = h * 0.40;
+  const top = h * 0.05, bottom = h * 0.4; 
+  
   for (let i = 0; i < 9; i++) {
     const cx = Math.random() * w;
     const cy = top + Math.random() * (bottom - top);
     const scale = 0.6 + Math.random() * 1.3;
+    
     ctx.save();
     ctx.globalAlpha = 0.3 + Math.random() * 0.3;
+    
     for (let k = 0; k < 5; k++) {
       const ox = (Math.random() - 0.5) * 90 * scale;
       const oy = (Math.random() - 0.5) * 16 * scale;
       const r = (16 + Math.random() * 20) * scale;
-      const g = ctx.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, r);
-      g.addColorStop(0, 'rgba(255,255,255,0.9)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2); ctx.fill();
+      
+      const px = cx + ox;
+      const py = cy + oy;
+      
+      // Creiamo una funzione interna per poter disegnare lo sbuffo di nuvola più volte
+      const drawPuff = (x, y) => {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(255,255,255,0.9)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); 
+        ctx.arc(x, y, r, 0, Math.PI * 2); 
+        ctx.fill();
+      };
+      drawPuff(px, py);
+      
+      // anti-taglio
+      if (px + r > w) {
+        drawPuff(px - w, py);
+      } else if (px - r < 0) {
+        drawPuff(px + w, py);
+      }
     }
     ctx.restore();
   }

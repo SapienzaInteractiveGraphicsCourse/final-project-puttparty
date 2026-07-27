@@ -49,7 +49,7 @@ export class Kart {
 
     let box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
-    const s = 2.7 / (size.z || 2.7);   // slightly larger kart
+    const s = 3.0 / (size.z || 3.0);   // slightly larger kart (player + obstacle cars)
     model.scale.setScalar(s);
     model.updateMatrixWorld(true);
 
@@ -59,7 +59,9 @@ export class Kart {
     model.traverse((o) => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       const n = (o.name || '').toLowerCase();
-      
+      // 'underside' è un piano scuro fake-shadow incluso nel modello (Kenney):
+      // ridondante ora che il faretto proietta un'ombra vera, e con l'auto
+      // sollevata resterebbe una macchia piatta sotto la scocca. Lo nascondiamo.
       if (n === 'underside') { o.visible = false; return; }
       if (n.includes('wheel')) {
         o.rotation.order = 'YXZ';

@@ -37,6 +37,5 @@ export class Input {
   // axis helpers combining WASD + arrows
   get throttle() { return (this.down('KeyW') || this.down('ArrowUp') ? 1 : 0) - (this.down('KeyS') || this.down('ArrowDown') ? 1 : 0); }
   get steer() { return (this.down('KeyA') || this.down('ArrowLeft') ? 1 : 0) - (this.down('KeyD') || this.down('ArrowRight') ? 1 : 0); }
-  get handbrake() { return this.down('Space'); }
-  get boost() { return this.down('ShiftLeft') || this.down('ShiftRight'); }
+  // jump is on Space; boost is a one-shot on Shift (read via hit() in game.js)
 }
