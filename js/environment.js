@@ -121,8 +121,6 @@ export class Environment {
     this.ambient = new THREE.AmbientLight(0x404860, 0.6);
     scene.add(this.ambient);
 
-    scene.fog = new THREE.FogExp2(0x141a2e, 0.0045);
-
     this.applyPreset(false);
   }
 
@@ -141,13 +139,11 @@ export class Environment {
       this.fill.intensity = 0.18; this.rim.intensity = 0.06;
       this.hemi.color.setHex(0x8fbfe8); this.hemi.groundColor.setHex(0x5a8a48); this.hemi.intensity = 0.55;
       this.ambient.color.setHex(0xdcd0a8); this.ambient.intensity = 0.28;
-      this.scene.fog.color.setHex(0xa9d4ea); this.scene.fog.density = 0.0006;
     } else {
       this.sun.color.setHex(0xbcd0ff); this.sun.intensity = 1.1;
       this.fill.intensity = 0.3; this.rim.intensity = 0.4;
       this.hemi.color.setHex(0x4c62a0); this.hemi.groundColor.setHex(0x2a2018); this.hemi.intensity = 0.7;
       this.ambient.color.setHex(0x353048); this.ambient.intensity = 0.5;
-      this.scene.fog.color.setHex(0x171522); this.scene.fog.density = 0.0035;
     }
   }
 

@@ -309,67 +309,6 @@ export class MovingPlatform extends Base {
   }
 }
 
-// ---------- 7. Collapsing bridge (planks fall after you roll on) ----------
-export class CollapsingBridge extends Base {
-  constructor(scene, track, dist, opts) {
-    super(scene, track, dist, opts);
-    this.span = opts.span || 14;
-    this.n = opts.planks || 8;
-    this.planks = [];
-    const plankLen = this.span / this.n;
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5638, metalness: 0.2, roughness: 0.9 });
-    for (let i = 0; i < this.n; i++) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(track.halfWidth * 2 - 0.6, 0.35, plankLen - 0.1), mat.clone());
-      const lz = -this.span / 2 + plankLen * (i + 0.5);
-      p.position.set(0, 0, lz);
-      p.castShadow = p.receiveShadow = true;
-      this.group.add(p);
-      // world centre for support tests
-      const f = fwd(this.angle);
-      this.planks.push({
-        mesh: p, lz, plankLen,
-        cx: this.pos.x + f.x * lz, cz: this.pos.z + f.z * lz,
-        state: 'solid', timer: 0, vy: 0, rot: 0,
-      });
-    }
-    this.rebuildTime = opts.rebuild || 6;
-    this._elapsed = 0;
-  }
-  update(dt) {
-    this._elapsed += dt;
-    for (const pk of this.planks) {
-      if (pk.state === 'shaking') {
-        pk.timer -= dt;
-        pk.mesh.position.x = Math.sin(this._elapsed * 40) * 0.06;
-        if (pk.timer <= 0) { pk.state = 'falling'; pk.vy = 0; }
-      } else if (pk.state === 'falling') {
-        pk.vy -= 22 * dt;
-        pk.mesh.position.y += pk.vy * dt;
-        pk.rot += dt * 2;
-        pk.mesh.rotation.x = pk.rot;
-        pk.timer -= dt;
-        if (pk.mesh.position.y < -12) { pk.state = 'gone'; pk.regrow = this.rebuildTime; }
-      } else if (pk.state === 'gone') {
-        pk.regrow -= dt;
-        if (pk.regrow <= 0) {
-          pk.state = 'solid'; pk.mesh.position.set(0, 0, pk.lz);
-          pk.mesh.rotation.x = 0; pk.rot = 0;
-        }
-      }
-    }
-  }
-  support(x, z) {
-    for (const pk of this.planks) {
-      if (pk.state === 'gone' || pk.state === 'falling') continue;
-      const { lx, lz } = toLocal(x, z, { x: pk.cx, z: pk.cz }, this.angle);
-      if (Math.abs(lx) < this.track.halfWidth && Math.abs(lz) < pk.plankLen / 2) {
-        if (pk.state === 'solid') { pk.state = 'shaking'; pk.timer = 0.9; }
-        return 0;
-      }
-    }
-    return null;
-  }
-}
 
 // ---------- 8. Jump ramp ----------
 export class Ramp extends Base {

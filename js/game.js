@@ -103,8 +103,8 @@ export class Game {
     o.push(new OB.Ramp(this.scene, this.track, 0.97 * L, { len: 7, height: 1.4 }));
     this.obstacles = o;
     // obstacles that provide a walkable surface
-    this.supporters = o.filter(x => typeof x.support === 'function' &&
-      (x instanceof OB.MovingPlatform || x instanceof OB.CollapsingBridge || x instanceof OB.Ramp));
+    this.supporters = o.filter(x => typeof x.support === 'function' && x instanceof OB.Ramp);
+      
   }
 
   start(diff) {
@@ -342,13 +342,6 @@ export class Game {
 
     // fell into a pit
     if (this.y < -6) { this.respawnKart('You fell!'); return; }
-
-    // riding a moving platform: carry the kart along
-    for (const s of this.supporters) {
-      if (s instanceof OB.MovingPlatform && s.support(this.pos.x, this.pos.z) !== null && s.delta) {
-        this.pos.add(s.delta);
-      }
-    }
 
     this._syncKart();
   }

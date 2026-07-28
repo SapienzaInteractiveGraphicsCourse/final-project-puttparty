@@ -229,3 +229,10 @@ kbd {
   border: 1px solid #3a4252; border-bottom-color: #0f131a;
   border-radius: 5px; box-shadow: 0 2px 0 rgba(0,0,0,.4);
 }
+/* per drag and click showroom*/
+#showroom {
+  pointer-events: none;
+}
+#showroom .panel {
+  pointer-events: auto;
+}

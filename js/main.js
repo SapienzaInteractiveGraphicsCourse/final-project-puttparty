@@ -21,9 +21,7 @@ const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.1, 90
 // FARETTO SHOWROOM (Posizionato sopra la griglia di partenza)
 const srSpot = new THREE.SpotLight(0xffffff, 0, 50, Math.PI/5, 0.5, 1);
 srSpot.position.set(0, 6, 2);
-// Ombra proiettata dal faretto come negli esercizi del corso.
-// (Il "cerchio nero" che si vedeva prima NON era un'ombra: erano le particelle
-//  di fumo ferme in (0,0,0) — vedi particles.js — ora parcheggiate sotto il piano.)
+// Ombra proiettata dal faretto 
 srSpot.castShadow = true;
 srSpot.shadow.mapSize.set(1024, 1024);
 srSpot.shadow.camera.near = 0.5;
@@ -70,12 +68,13 @@ let uiState = 'menu';
 let autoRotate = true;
 let rotSpeed = 0.5;
 let currentAngle = 0.66; // Angolo orbita
+let currentPitch = 0.12;
 const camRadius = 6.5;   // Raggio orbita
 let transitionTimer = 0;                     // Timer per l'animazione
 const startCamPos = new THREE.Vector3();     // Salva pos. iniziale
 let lightAngle = 20 * Math.PI / 180;         // azimut della luce dello showroom
 
-// --- showroom helpers: mirror the course exercises (transforms / textures / shading) ---
+// showroom helpers (transforms / textures / shading)
 
 // Sposta il faretto attorno al veicolo (direzione luce) + intensità — shading Blinn-Phong
 function updateShowroomLight() {
@@ -91,9 +90,7 @@ function updateShowroomLight() {
   srSpot.intensity = parseFloat($('sr-light').value);
 }
 
-// Abbassa tutte le luci di scena (tranne il faretto) per l'effetto showroom,
-// ricordando i livelli correnti in originalIntensity (usati dalla transizione in gara).
-// Va chiamata quando le luci sono al valore del preset (cioè subito dopo applyPreset).
+// Abbassa tutte le luci di scena (tranne il faretto) per l'effetto showroom
 function dimSceneForShowroom() {
   scene.traverse((obj) => {
     if (obj.isLight && obj !== srSpot) {
@@ -122,9 +119,8 @@ function forEachKartMat(fn) {
   });
 }
 
-// applica i controlli texture/shading del modello (dimostrazione dei concetti)
+// applica i controlli texture/shading del modello
 function applyShowroomMaterial() {
-  const shine = parseFloat($('sr-shine').value) / 100;   // 0..1 -> nitidezza speculare
   const showTex = $('sr-tex').checked;
   const wire = $('sr-wire').checked;
   forEachKartMat((m) => {
@@ -132,8 +128,6 @@ function applyShowroomMaterial() {
       m.userData._orig = { map: m.map || null, metalness: m.metalness, roughness: m.roughness, wireframe: m.wireframe };
     }
     m.map = showTex ? m.userData._orig.map : null;   // texture mapping on/off
-    m.metalness = 0.1 + shine * 0.85;                // più lucido -> più metallico
-    m.roughness = 1 - shine * 0.9;                   // più lucido -> highlight più stretto
     m.wireframe = wire;                              // rappresentazione della mesh
     m.needsUpdate = true;
   });
@@ -309,27 +303,45 @@ function togglePause() {
 $('btn-play').onclick = startShowroom;
 $('btn-start-race').onclick = startRace;
 
-// Auto-rotate on/off — swaps the "rotation speed" slider (auto) for the
-// "manual rotation" slider (which sets the orbit angle directly).
+// Auto-rotate on/off
 $('sr-auto-rot').onchange = (e) => {
   autoRotate = e.target.checked;
-  $('sr-speed-field').classList.toggle('hidden', !autoRotate);
-  $('sr-manual-field').classList.toggle('hidden', autoRotate);
-  if (!autoRotate) {
-    // keep the view where it is: sync the manual slider to the current angle so
-    // rotation resumes from here instead of snapping back to the start.
-    const deg = ((currentAngle * 180 / Math.PI) % 360 + 360) % 360;
-    $('sr-manual').value = deg;
-  }
 };
 
 // rotation speed (auto mode)
 $('sr-rot').oninput = (e) => { if (uiState === 'showroom') rotSpeed = parseFloat(e.target.value); };
 
-// manual rotation angle (when auto-rotate is off)
-$('sr-manual').oninput = (e) => {
-  if (uiState === 'showroom' && !autoRotate) currentAngle = parseFloat(e.target.value) * Math.PI / 180;
-};
+// Drag del mouse per orbitare liberamente attorno al veicolo nello showroom 
+let srDragging = false;
+let srLastX = 0, srLastY = 0;
+const SR_DRAG_SENSITIVITY = 0.008;   // radianti per pixel (orizzontale)
+const SR_PITCH_SENSITIVITY = 0.006;  // radianti per pixel (verticale)
+const PITCH_MIN = -0.15;            
+const PITCH_MAX = 1.3;               
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (uiState !== 'showroom') return;
+  srDragging = true;
+  srLastX = e.clientX;
+  srLastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!srDragging || uiState !== 'showroom') return;
+  const dx = e.clientX - srLastX;
+  const dy = e.clientY - srLastY;
+  srLastX = e.clientX;
+  srLastY = e.clientY;
+  currentAngle -= dx * SR_DRAG_SENSITIVITY;
+  currentPitch = THREE.MathUtils.clamp(currentPitch + dy * SR_PITCH_SENSITIVITY, PITCH_MIN, PITCH_MAX);
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  srDragging = false;
+  canvas.releasePointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointercancel', () => { srDragging = false; });
 
 // Ambiente giorno/notte (anche nello showroom); la scelta si porta in gara
 $('sr-day').onchange = (e) => { if (uiState === 'showroom') setShowroomDay(e.target.checked); };
@@ -340,7 +352,6 @@ $('sr-light-dir').oninput = (e) => {
   lightAngle = parseFloat(e.target.value) * Math.PI / 180;
   if (uiState === 'showroom') updateShowroomLight();
 };
-$('sr-shine').oninput = () => { if (uiState === 'showroom') applyShowroomMaterial(); };
 
 // Texture & mesh: mostra/nascondi la texture, wireframe
 $('sr-tex').onchange = () => { if (uiState === 'showroom') applyShowroomMaterial(); };
@@ -399,13 +410,17 @@ function loop() {
       }
       
       if (autoRotate) {
-        currentAngle += rotSpeed * dtC; // Calcolo angolo
+      currentAngle += rotSpeed * dtC; // Calcolo angolo (solo orizzontale)
       }
-      
-      // Orbita telecamera attorno alla griglia di partenza
-      camera.position.x = startP.x + Math.sin(currentAngle) * camRadius;
-      camera.position.z = startP.z + Math.cos(currentAngle) * camRadius;
-      camera.position.y = startP.y + 1.5;
+
+      // Orbita telecamera attorno alla griglia di partenza:
+      // currentAngle = rotazione orizzontale
+      // currentPitch = inclinazione verticale 
+      const horizR = Math.cos(currentPitch) * camRadius;
+      const height = Math.sin(currentPitch) * camRadius;
+      camera.position.x = startP.x + Math.sin(currentAngle) * horizR;
+      camera.position.z = startP.z + Math.cos(currentAngle) * horizR;
+      camera.position.y = startP.y + 1.5 + height;
       camera.lookAt(startP.x, startP.y + 0.5, startP.z);
 
     } else if (uiState === 'transitioning') {
@@ -415,27 +430,27 @@ function loop() {
       let progress = 1 - (transitionTimer / 1.5);
       if (progress > 1) progress = 1;
       
-      // Curva di accelerazione/decelerazione (Ease-in-out) per un volo fluido
+      // Curva di accelerazione/decelerazione (Ease-in-out)
       const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
 
-      // 1. Accende le luci della pista gradualmente
+      // Accende le luci della pista gradualmente
       scene.traverse(obj => {
         if (obj.isLight && obj !== srSpot && obj.userData.originalIntensity !== undefined) {
           obj.intensity = 0.02 + (obj.userData.originalIntensity - 0.02) * ease;
         }
       });
-      // 2. Spegne il faretto dello showroom gradualmente
+      // Spegne faretto showroom 
       const maxSpot = parseFloat($('sr-light').value) || 1;
       srSpot.intensity = maxSpot - (maxSpot * ease);
 
-      // 3. Fa scivolare la telecamera al suo posto
-      game.updateCamera(dt); // Il gioco decide dove va la telecamera da gara
-      camera.position.lerpVectors(startCamPos, camera.position, ease); // Mix con lo showroom
-      camera.lookAt(startP.x, startP.y + 0.5, startP.z); // Continua a guardare il kart sulla linea di partenza
+      // Transizione camera
+      game.updateCamera(dt);
+      camera.position.lerpVectors(startCamPos, camera.position, ease); 
+      camera.lookAt(startP.x, startP.y + 0.5, startP.z); 
 
-      // 4. Finita la transizione, parte la gara!
+      // partenza gara
       if (transitionTimer <= 0) {
-        srSpot.intensity = 0; // Spegne definitivamente il faretto dello showroom
+        srSpot.intensity = 0;
         uiState = 'playing';
         game.start($('difficulty').value);
       }

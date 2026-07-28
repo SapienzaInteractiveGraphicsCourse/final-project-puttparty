@@ -2,18 +2,14 @@
 // dress the circuit and its surroundings (kerb barriers, cones, fences, trees,
 // grandstands, tents, light posts, billboards, banner towers, start gantry).
 //
-// These are STATIC meshes only: no animation is imported from the files — every
-// animation in the project is written by hand in JS (see obstacles.js / kart.js).
-// Each prototype is normalised once (footprint centred on XZ, base sitting on the
-// ground plane) so callers can place clones by their base position, and clones
-// share geometry + materials for cheap instancing.
+// These are static meshes only: no animation is imported from the files — every
+// animation in the project is written by hand in JS (see obstacles.js / kart.js)
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const BASE = 'models/kenney/';
-// Kenney tiles are ~1 world-unit; our road half-width is ~5.2, so props are
-// scaled up to sit believably next to the kart.
+// Kenney props are scaled up to sit believably next to the kart.
 const GLOBAL_SCALE = 6;
 
 export class Props {
@@ -40,6 +36,7 @@ export class Props {
       proto.add(model);
       proto.userData.size = new THREE.Vector3().subVectors(box.max, box.min); // pre-scale size
       this.proto[name] = proto;
+
     } catch (e) {
       console.warn('[props] failed to load', name, e);
     }
