@@ -374,6 +374,11 @@ $('btn-cam').onclick = () => hud.flash('Camera: ' + game.cycleCam(), 1);
 $('btn-day').onclick = () => hud.flash(game.toggleDay() ? 'Day' : 'Night', 1);
 
 window.addEventListener('keydown', (e) => {
+  // Nello showroom: H accende/spegne i fari per vedere l'anteprima del glow.
+  if (uiState === 'showroom') {
+    if (e.code === 'KeyH' && game.kart) game.kart.setHeadlights(!game.kart.headlightsOn);
+    return;
+  }
   if (uiState !== 'playing' && uiState !== 'paused') return;
   switch (e.code) {
     case 'KeyP': case 'Escape': togglePause(); break;
