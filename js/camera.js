@@ -45,7 +45,7 @@ export class CameraRig {
     } else { // orbit
       if (input) {
         this.orbitYaw -= input.mouse.dx * 0.005;
-        this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch - input.mouse.dy * 0.005, 0.05, 1.4);
+        this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + input.mouse.dy * 0.005, 0.05, 1.4);
         this.orbitDist = THREE.MathUtils.clamp(this.orbitDist + input.mouse.wheel * 0.01, 5, 40);
       }
       const cp = Math.cos(this.orbitPitch), sp = Math.sin(this.orbitPitch);

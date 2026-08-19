@@ -194,28 +194,28 @@ export class Piston extends Base {
   update(dt, t, particles) {
     const currentPhase = (t * this.speed) + this.phaseOffset;
     
-    // 1. Posizione sull'asse X
+    // Posizione sull'asse X
     this.rammer.position.x = Math.sin(currentPhase) * this.travelWidth;
     
-    // 2. Calcolo di Velocità e Accelerazione reali (moto armonico)
+    // Calcolo di Velocità e Accelerazione reali (moto armonico)
     const velocity = Math.cos(currentPhase) * this.speed;
     const acceleration = -Math.sin(currentPhase) * (this.speed * this.speed);
 
-    // 3. Simulazione dello stato del Kart
+    // Simulazione dello stato del Kart
     const fakeState = {
       speed: velocity * 15,
-      accel: acceleration * 25, // Questa accelerazione innesca il molleggio del telaio!
+      accel: -acceleration * 25, // per animazione pitch
       steerInput: 0,
       drifting: false,
       airborne: false,
-      braking: (velocity * acceleration < 0), // Frena quando sta rallentando prima di invertire la rotta
+      braking: (velocity * acceleration < 0), // Frenata
       boosting: false
     };
     
-    // Aggiorniamo le sospensioni e le ruote del kart nemico
+    // update sospensioni e le ruote del kart nemico
     this.enemyKart.update(dt, fakeState);
 
-    // 4. EMISSIONE PARTICELLE DI SCARICO
+    // particelle di scarico
     if (particles) {
       this.enemyKart.exhaustWorld(this._e0, this._e1);
       particles.exhaust(this._e0);

@@ -346,3 +346,13 @@ export function wood() {
   const normalMap = tex(makeNormalCanvas(size, 30, 4, 1.5), 1);
   return { map, normalMap };
 }
+
+// Specular map for the water (per-pixel shininess variation)
+export function waterSpecular() {
+  const size = 256;
+  const c = makeCanvas(size);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#c1bdbd';                                   // grigio medio=riflesso di base
+  ctx.putImageData(noiseFill(ctx, size, 180, 130, 14), 0, 0);   // chiazze chiare/scure 
+  return tex(c, 1); 
+}

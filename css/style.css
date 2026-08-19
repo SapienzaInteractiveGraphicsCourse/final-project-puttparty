@@ -176,7 +176,22 @@ h2 { font-size: 30px; }
 }
 .finish-flag.show { display: block; }
 
-/* ---- Main menu polish ---- */
+/* ---- Main menu ---- */
+
+#menu {
+  background: url('../assets/menu-bg2.png') center center / cover no-repeat !important;
+}
+
+/* Sfocatura */
+#menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(6px);        
+  -webkit-backdrop-filter: blur(8px);
+  z-index: -1;
+}
+
 #menu .panel {
   width: min(94vw, 540px);
   padding: 26px 44px 24px;

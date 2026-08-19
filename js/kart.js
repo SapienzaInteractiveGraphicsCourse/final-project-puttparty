@@ -222,7 +222,7 @@ export class Kart {
 
     const targetRoll = -state.steerInput * Math.min(1, Math.abs(state.speed) / 12) * 0.16
                        + (state.drifting ? -state.steerInput * 0.12 : 0);
-    const targetPitch = THREE.MathUtils.clamp(-state.accel * 0.02, -0.12, 0.12);
+    const targetPitch = THREE.MathUtils.clamp(state.accel * 0.02, -0.12, 0.12);
     this._bodyRoll = THREE.MathUtils.lerp(this._bodyRoll, targetRoll, 1 - Math.pow(0.001, dt));
     this._bodyPitch = THREE.MathUtils.lerp(this._bodyPitch, targetPitch, 1 - Math.pow(0.001, dt));
     this.chassis.rotation.z = this._bodyRoll;

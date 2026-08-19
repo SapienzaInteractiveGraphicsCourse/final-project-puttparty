@@ -8,6 +8,7 @@
 // the motion is computed here in JavaScript.
 
 import * as THREE from 'three';
+import { waterSpecular } from './textures.js';
 
 const _loader = new THREE.TextureLoader();
 let _normalsSrc = null;
@@ -62,13 +63,17 @@ export class Water {
     const normalMap = normalsTexture();
     normalMap.repeat.set(repeat, repeat);
     this.normalMap = normalMap;
+    
+    const specMap = waterSpecular();
+    specMap.repeat.set(repeat, repeat);
 
     this.material = new THREE.MeshPhongMaterial({
       color, emissive: 0x061018, emissiveIntensity: 0.15,
-      transparent: true, opacity, shininess: 95,
+      transparent: true, opacity, shininess: 90,
       specular: new THREE.Color(0x9fd8ff),
       normalMap, normalScale: new THREE.Vector2(0.7, 0.7),
       side: THREE.DoubleSide, depthWrite: false,
+      specularMap: specMap,
     });
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.receiveShadow = true;
