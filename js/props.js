@@ -1,5 +1,5 @@
 // props.js — loads the Kenney "Racing Kit" (CC0, kenney.nl) GLB pieces used to
-// dress the circuit and its surroundings (kerb barriers, cones, fences, trees,
+// dress the circuit and its surroundings (kerb barriers, fences, trees,
 // grandstands, tents, light posts, billboards, banner towers, start gantry).
 //
 // These are static meshes only: no animation is imported from the files — every

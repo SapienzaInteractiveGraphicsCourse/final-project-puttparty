@@ -12,8 +12,6 @@ import { Water } from './water.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Kart } from './kart.js';
 
-const UP = new THREE.Vector3(0, 1, 0);
-
 function fwd(a) { return new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); }
 function right(a) { return new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); }
 
@@ -165,8 +163,8 @@ export class Hammer extends Base {
 }
 
 
-// ---------- 4. Side piston (rams across the road) ----------
-export class Piston extends Base {
+// ---------- 3. Enemy Car (rams across the road) ----------
+export class EnemyCar extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
     
@@ -235,7 +233,7 @@ export class Piston extends Base {
   }
 }
 
-// ---------- 5. Conveyor belt ----------
+// ---------- 4. Conveyor belt ----------
 export class Conveyor extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
@@ -269,48 +267,7 @@ export class Conveyor extends Base {
   }
 }
 
-// ---------- 6. Moving platform (crosses a pit) ----------
-export class MovingPlatform extends Base {
-  constructor(scene, track, dist, opts) {
-    super(scene, track, dist, opts);
-    this.sizeX = opts.sizeX || 6;
-    this.sizeZ = opts.sizeZ || 7;
-    const { map, normalMap } = TEX.metalPlate('#6a7480');
-    map.repeat.set(2, 2); normalMap.repeat.set(2, 2);
-    this.plate = new THREE.Mesh(new THREE.BoxGeometry(this.sizeX, 0.5, this.sizeZ),
-      new THREE.MeshStandardMaterial({ map, normalMap, metalness: 0.7, roughness: 0.5 }));
-    this.plate.position.y = -0.25;
-    this.group.add(this.plate);
-    // hazard skirt
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(this.sizeX + 0.2, 0.3, this.sizeZ + 0.2),
-      new THREE.MeshStandardMaterial({ map: TEX.hazard(), roughness: 0.6 }));
-    skirt.position.y = -0.5; this.group.add(skirt);
-    this.travel = opts.travel || 6;
-    this.speed = opts.speed || 0.9;
-    this.rightVec = right(this.angle);
-    this.offset = 0;
-    this._cx = this.pos.x; this._cz = this.pos.z;
-    this.delta = new THREE.Vector3();
-    this._shadow();
-  }
-  update(dt, t) {
-    const prevX = this._cx, prevZ = this._cz;
-    this.offset = Math.sin(t * this.speed) * this.travel;
-    this.plate.position.x = this.offset;
-    this.group.children[1].position.x = this.offset; // hazard skirt
-    this._cx = this.pos.x + this.rightVec.x * this.offset;
-    this._cz = this.pos.z + this.rightVec.z * this.offset;
-    this.delta.set(this._cx - prevX, 0, this._cz - prevZ);
-  }
-  support(x, z) {
-    const { lx, lz } = toLocal(x, z, { x: this._cx, z: this._cz }, this.angle);
-    if (Math.abs(lx) < this.sizeX / 2 && Math.abs(lz) < this.sizeZ / 2) return 0;
-    return null;
-  }
-}
-
-
-// ---------- 8. Jump ramp ----------
+// ---------- 5. Jump ramp ----------
 export class Ramp extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
@@ -371,7 +328,7 @@ export class Ramp extends Base {
   }
 }
 
-// ---------- 9. Industrial fan (blows the kart sideways) ----------
+// ---------- 6. Industrial fan (blows the kart sideways) ----------
 export class Fan extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
@@ -486,7 +443,7 @@ export class Fan extends Base {
   }
 }
 
-// ---------- 10. Crane carrying a container across the path ----------
+// ---------- 7. Crane carrying a container across the path ----------
 export class CraneContainer extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
@@ -569,8 +526,8 @@ export class CraneContainer extends Base {
   }
 }
 
-// ---------- 11. Water puddle strip (slows you down) ----------
-export class WaterHazard extends Base {
+// ---------- 8. Water puddle strip (slows you down) ----------
+export class WaterPuddle extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
     this.width = opts.width || 6;          // extent along the track
@@ -614,4 +571,3 @@ export class WaterHazard extends Base {
   }
 }
 
-export { WaterHazard as LavaStrip };

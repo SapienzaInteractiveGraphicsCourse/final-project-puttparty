@@ -8,10 +8,6 @@ class Pool {
   constructor(scene, count, sprite, size, blending, color) {
     this.count = count;
     this.pos = new Float32Array(count * 3);
-    // Park every un-emitted particle far below the floor (the same "dead" sink
-    // update() uses). Otherwise they all sit at (0,0,0) and, while the game loop
-    // isn't running update() — e.g. in the showroom — the 200 overlapping smoke
-    // sprites pile up into a dark dome/disc under the car.
     for (let i = 0; i < count; i++) this.pos[i * 3 + 1] = -9999;
     this.vel = new Float32Array(count * 3);
     this.life = new Float32Array(count);

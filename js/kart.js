@@ -220,8 +220,7 @@ export class Kart {
     const steerAngle = state.steerInput * 0.5;
     for (const w of this.frontWheels) w.rotation.y = steerAngle;
 
-    const targetRoll = -state.steerInput * Math.min(1, Math.abs(state.speed) / 12) * 0.16
-                       + (state.drifting ? -state.steerInput * 0.12 : 0);
+    const targetRoll = -state.steerInput * Math.min(1, Math.abs(state.speed) / 12) * 0.16;
     const targetPitch = THREE.MathUtils.clamp(state.accel * 0.02, -0.12, 0.12);
     this._bodyRoll = THREE.MathUtils.lerp(this._bodyRoll, targetRoll, 1 - Math.pow(0.001, dt));
     this._bodyPitch = THREE.MathUtils.lerp(this._bodyPitch, targetPitch, 1 - Math.pow(0.001, dt));
@@ -251,9 +250,5 @@ export class Kart {
   exhaustWorld(target0, target1) {
     this.exhaustAnchors[0].getWorldPosition(target0);
     this.exhaustAnchors[1].getWorldPosition(target1);
-  }
-
-  _mat(color, metal = 0.6, rough = 0.4, emissive = 0x000000) {
-    return new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough, emissive });
   }
 }

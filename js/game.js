@@ -85,20 +85,20 @@ export class Game {
     o.push(new OB.RotatingArm(this.scene, this.track, 0.12 * L, { speed: 1.3 * s }));
     // belt shoves right  ->  piston rams in from the right
     o.push(new OB.Conveyor(this.scene, this.track, 0.19 * L, { dir: 1, len: 12, force: 15 }));
-    o.push(new OB.Piston(this.scene, this.track, 0.19 * L, { side: 1, speed: 1.7 * s }));
+    o.push(new OB.EnemyCar(this.scene, this.track, 0.19 * L, { side: 1, speed: 1.7 * s }));
     o.push(new OB.Hammer(this.scene, this.track, 0.27 * L, { speed: 1.5 * s }));
     // fan blows toward -x  ->  piston rams in from the left
     o.push(new OB.Fan(this.scene, this.track, 0.35 * L, { side: 1, force: 22 }));
-    o.push(new OB.Piston(this.scene, this.track, 0.35 * L, { side: -1, speed: 1.9 * s }));
+    o.push(new OB.EnemyCar(this.scene, this.track, 0.35 * L, { side: -1, speed: 1.9 * s }));
     // belt shoves left while a hammer sweeps the whole width
     o.push(new OB.Conveyor(this.scene, this.track, 0.52 * L, { dir: -1, len: 12, force: 15 }));
     o.push(new OB.Hammer(this.scene, this.track, 0.52 * L, { speed: 1.8 * s, amp: 1.2 }));
     o.push(new OB.RotatingArm(this.scene, this.track, 0.60 * L, { speed: -1.6 * s }));
-    o.push(new OB.LavaStrip(this.scene, this.track, 0.68 * L, { width: 6 }));   // jump or die
+    o.push(new OB.WaterPuddle(this.scene, this.track, 0.68 * L, { width: 6 }));   // jump or die
     // fan blows toward +x  ->  piston rams in from the right
     o.push(new OB.Fan(this.scene, this.track, 0.80 * L, { side: -1, force: 22 }));
-    o.push(new OB.Piston(this.scene, this.track, 0.80 * L, { side: 1, speed: 1.8 * s }));
-    o.push(new OB.LavaStrip(this.scene, this.track, 0.88 * L, { width: 5 }));   // jump or die
+    o.push(new OB.EnemyCar(this.scene, this.track, 0.80 * L, { side: 1, speed: 1.8 * s }));
+    o.push(new OB.WaterPuddle(this.scene, this.track, 0.88 * L, { width: 5 }));   // jump or die
     o.push(new OB.CraneContainer(this.scene, this.track, 0.93 * L, { speed: 0.6 * s }));
     o.push(new OB.Ramp(this.scene, this.track, 0.97 * L, { len: 7, height: 1.4 }));
     this.obstacles = o;
@@ -209,7 +209,6 @@ export class Game {
       steerInput: this._steerVis,
       accel: this._accelVal,
       braking: this._braking,
-      drifting: this._drifting,
       airborne: this.airborne,
       boosting: this._boosting,
     });
@@ -234,7 +233,7 @@ export class Game {
   _animateWorld(dt, t) {
     this.track.update(t);
     for (const o of this.obstacles) o.update(dt, t, this.particles);
-    this.kart.update(dt, { speed: 0, steerInput: 0, accel: 0, braking: false, drifting: false, airborne: false, boosting: false });
+    this.kart.update(dt, { speed: 0, steerInput: 0, accel: 0, braking: false, airborne: false, boosting: false });
     this.particles.update(dt);
     this.env.update(this.pos);
   }
@@ -286,11 +285,9 @@ export class Game {
     }
 
     // steering (scaled by speed, reversed when going backwards) — no handbrake/drift
-    this._drifting = false;
     const speedFactor = THREE.MathUtils.clamp(Math.abs(fSpeed) / 6, 0, 1);
     const dir = fSpeed >= -0.2 ? 1 : -1;
-    const driftMul = this._drifting ? 1.5 : 1;
-    this.heading += steer * TURN * speedFactor * dir * driftMul * dt;
+    this.heading += steer * TURN * speedFactor * dir * dt;
     this._steerVis = steer;
 
     // clamp top speed
@@ -309,7 +306,7 @@ export class Game {
     const fComp = this.vel.dot(forward);
     const fVec = forward.clone().multiplyScalar(fComp);
     const latVec = this.vel.clone().sub(fVec);
-    const latKeep = Math.pow(this._drifting ? 0.55 : 0.03, dt); // drift = slidey
+    const latKeep = Math.pow(0.03, dt);
     latVec.multiplyScalar(latKeep);
     // rolling drag on forward
     const drag = this.airborne ? 1 : Math.pow(0.6, dt);
