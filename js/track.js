@@ -1,26 +1,25 @@
-// track.js
-// A CLOSED racing circuit. The centreline is a smooth *closed* Catmull-Rom curve,
-// densely sampled into a polyline that also powers the collision model
-// (nearest-point / lateral-offset queries). The drivable asphalt ribbon and the
-// red/white kerbs are generated procedurally (from scratch); the trackside
-// furniture and scenery (barriers, cones, fences, grandstands, tents, trees,
-// light posts, billboards, banner-tower start gantry) are placed using pieces of
-// the Kenney "Racing Kit" (CC0) — static meshes only, no imported animation.
-
 import * as THREE from 'three';
 import * as TEX from './textures.js';
 import { Water } from './water.js';
 
-const HALF_W = 6.0;          // road half width
+const HALF_W = 6.0;
 const SAMPLES = 720;
+
+const SEAT_ROWS = [
+  { z: 2.57, y: 1.47 },
+  { z: 1.40, y: 2.40 },
+  { z: 0.25, y: 3.44 },
+];
+const SEAT_HALF_W = 2.67;
+const SEAT_COLS = 5; 
+const SEAT_MIN = 7, SEAT_MAX = 10;
 
 export class Track {
   constructor(scene, opts = {}) {
     this.scene = scene;
     this.halfWidth = HALF_W;
-    this.props = opts.props || null;   // Kenney prop library (may be null)
+    this.props = opts.props || null; 
 
-    // control points (x, y, z) of the closed circuit loop
     const cps = [
       [0, 0, 0], [80, 0, 6], [140, 0, -6],
       [172, 0, -46], [160, 0, -92],
@@ -28,10 +27,8 @@ export class Track {
       [8, 0, -80], [-14, 0, -40],
     ].map(p => new THREE.Vector3(...p));
 
-    // closed = true → the curve loops back on itself smoothly
     this.curve = new THREE.CatmullRomCurve3(cps, true, 'catmullrom', 0.5);
 
-    // dense sampling with cumulative arc length + heading
     this.pts = [];
     this.cum = [];
     this.head = [];
@@ -43,19 +40,17 @@ export class Track {
       this.pts.push(p);
       this.cum.push(len);
       const tan = this.curve.getTangent(i / SAMPLES);
-      this.head.push(Math.atan2(tan.x, tan.z)); // heading angle in XZ
+      this.head.push(Math.atan2(tan.x, tan.z)); 
       prev = p;
     }
     this.length = len;
 
     this.pits = [];
 
-    // checkpoints (fractions of track length) — passed in order, then finish
     const cpFracs = [0.16, 0.32, 0.5, 0.66, 0.84];
     this.checkpoints = cpFracs.map((f, i) => this._marker(f * len, i + 1));
     this.finishDist = len;
 
-    // start pose
     const s = this.at(0);
     this.startPos = s.point.clone();
     this.startAngle = s.angle;
@@ -224,18 +219,12 @@ export class Track {
     }
   }
 
-  // Kenney safety barriers (alternating red/white) just outside the kerb, laid
-  // END-TO-END so their long axis runs PARALLEL to the driving direction.
-  // The centreline is sampled finely and, per side, a new barrier is only added
-  // once it is far enough (minGap) from the previous one on that side — so on the
-  // INSIDE of a corner (where the edge is shorter) barriers are simply skipped
-  // instead of piling up and overlapping.
   _buildBarriers(scene) {
     if (!this.props) return;
     const group = new THREE.Group();
     const barrierLen = this.props.size('barrierRed').x || 1.5;  // long axis
-    const step = Math.max(0.6, barrierLen * 0.45);              // fine sampling
-    const minGap = barrierLen * 0.9;                            // spacing between barriers
+    const step = Math.max(0.15, barrierLen * 0.1);              // fine sampling
+    const minGap = barrierLen * 1.06;                           // spacing between barriers
     const last = { '-1': null, '1': null };                    // last placed pos per side
     const first = { '-1': null, '1': null };                   // first placed pos per side
     const cnt = { '-1': 0, '1': 0 };                           // placed count per side (colour)
@@ -385,26 +374,34 @@ export class Track {
     return g;
   }
 
-  // fill a grandstand (at world pos, facing rotY) with tiered rows of spectators
-  // that jump with a sinusoidal hop (animated in update()).
   _buildCrowd(pos, rotY, group) {
     const faceDir = new THREE.Vector3(Math.sin(rotY), 0, Math.cos(rotY));   // toward the track
     const widthDir = new THREE.Vector3(Math.cos(rotY), 0, -Math.sin(rotY)); // along the stand
     const shirts = [0xff5a3c, 0x3c8bff, 0xffd23c, 0x54d66a, 0xb45cff, 0xff8fc4, 0xffffff, 0x33e0e0];
-    for (let r = 0; r < 3; r++) {          // tiers rising toward the back
-      for (let c = 0; c < 4; c++) {        // columns across the stand
-        const across = (c - 1.5) * 1.15;
-        const depth = (1 - r) * 1.5;       // front rows nearer the track
-        const h = 1.1 + r * 1.15;          // seat height per tier
-        const sc = 1 - r * 0.18;           // higher (back) rows sit smaller
-        const o = this._makeOmino(shirts[(Math.random() * shirts.length) | 0]);
-        o.scale.setScalar(sc);
-        const wp = pos.clone().addScaledVector(widthDir, across).addScaledVector(faceDir, depth);
-        o.position.set(wp.x, h, wp.z);
-        o.rotation.y = rotY;
-        group.add(o);
-        this.crowd.push({ obj: o, sc, baseY: h, phase: Math.random() * Math.PI * 2, spd: 2.2 + Math.random() * 2.2, amp: 0.24 + Math.random() * 0.3 });
-      }
+    const step = (SEAT_HALF_W * 2) / SEAT_COLS;
+
+    const slots = [];
+    for (let r = 0; r < SEAT_ROWS.length; r++) {
+      for (let c = 0; c < SEAT_COLS; c++) slots.push({ r, c });
+    }
+    for (let i = slots.length - 1; i > 0; i--) {          // Fisher-Yates
+      const j = (Math.random() * (i + 1)) | 0;
+      [slots[i], slots[j]] = [slots[j], slots[i]];
+    }
+    const taken = SEAT_MIN + ((Math.random() * (SEAT_MAX - SEAT_MIN + 1)) | 0);
+
+    for (const { r, c } of slots.slice(0, taken)) {
+      const across = (c - (SEAT_COLS - 1) / 2) * step + (Math.random() - 0.5) * 0.35;
+      const depth = SEAT_ROWS[r].z + (Math.random() - 0.5) * 0.16;
+      const h = SEAT_ROWS[r].y;
+      const sc = 0.9 + Math.random() * 0.25;
+      const o = this._makeOmino(shirts[(Math.random() * shirts.length) | 0]);
+      o.scale.setScalar(sc);
+      const wp = pos.clone().addScaledVector(widthDir, across).addScaledVector(faceDir, depth);
+      o.position.set(wp.x, h, wp.z);
+      o.rotation.y = rotY + (Math.random() - 0.5) * 0.5;   // non tutti perfettamente frontali
+      group.add(o);
+      this.crowd.push({ obj: o, sc, baseY: h, phase: Math.random() * Math.PI * 2, spd: 2.2 + Math.random() * 2.2, amp: 0.24 + Math.random() * 0.3 });
     }
   }
 
@@ -414,11 +411,6 @@ export class Track {
     const group = new THREE.Group();
     this.crowd = [];
 
-    // Place a structure so its long side is PARALLEL to the track and it faces
-    // inward (toward the tarmac). Kenney grandstands/billboards seat/panel along
-    // local X and look toward local +Z, so rotY = angle - sign*(pi/2) turns the
-    // row parallel to the edge and points the front at the track. Returns the
-    // world position + rotation so callers (grandstands) can dress it with a crowd.
     const place = (name, d, offset, { scale = 1, jitter = 0 } = {}) => {
       if (!this.props.has(name)) return null;
       const info = this.at(((d % this.length) + this.length) % this.length);
