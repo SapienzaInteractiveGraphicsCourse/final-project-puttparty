@@ -40,7 +40,7 @@ const PUFF_STOPS = [[0, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']];
 
 function drawClouds(ctx, w, h) {
   const s = h / 512;
-  const top = h * 0.12, bottom = h * 0.475; 
+  const top = h * 0.12, bottom = h * 0.475;
 
   for (let i = 0; i < 14; i++) {
     const f = Math.pow(Math.random(), 0.6);
@@ -111,7 +111,7 @@ function noisePattern(ctx) {
     const nctx = c.getContext('2d');
     const img = nctx.createImageData(n, n);
     for (let i = 0; i < img.data.length; i += 4) {
-      const v = 90 + Math.random() * 76;   
+      const v = 90 + Math.random() * 76;
       img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
       img.data[i + 3] = 255;
     }
@@ -141,10 +141,10 @@ export function skyTexture(day) {
 
   if (day) {
     drawSunOrMoon(ctx, w, h, true);
-    drawClouds(ctx, w, h);  
+    drawClouds(ctx, w, h);
   } else {
     drawStars(ctx, w, h);
-    drawSunOrMoon(ctx, w, h, false); 
+    drawSunOrMoon(ctx, w, h, false);
   }
 
   const t = new THREE.CanvasTexture(c);
@@ -160,7 +160,6 @@ export class Environment {
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.isDay = false;
 
-    // tone mapping
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.9;
     if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -218,8 +217,6 @@ export class Environment {
   toggle() { this.applyPreset(!this.isDay); return this.isDay; }
 
   setShadows(on) { this.renderer.shadowMap.enabled = on; this.sun.castShadow = on; }
-
-  setExposure(v) { this.renderer.toneMappingExposure = v; }
 
   update(kartPos) {
     this.sun.position.copy(kartPos).add(SUN_OFFSET);

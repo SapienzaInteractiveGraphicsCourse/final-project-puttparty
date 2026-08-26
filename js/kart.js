@@ -1,25 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// ============================================================================
-// GLOW PATCHES  ←  MODIFICA QUI le luci emissive di ogni kart
-// ============================================================================
-// Ogni modello ha le sue patch luminose "front" (fari, si accendono col tasto H)
-// e "rear" (stop). Per OGNI patch puoi regolare A MANO:
-//   x, y, z : posizione 3D in unità-mondo, relativa al centro dello chassis.
-//             x>0 = destra,  y>0 = alto,  z<0 = DAVANTI (muso),  z>0 = DIETRO.
-//   w, h    : dimensioni (larghezza, altezza).
-//             Con shape:'circle' conta SOLO w = DIAMETRO (h è ignorata).
-//   shape   : 'rect' (rettangolo)  oppure  'circle' (disco).
-//   color   : (opzionale, solo front) colore della patch DA SPENTA. Default:
-//             grigio chiaro 0xcfd6df. Es. il purple truck usa il giallo.
-//   glow    : (opzionale, solo front) colore emesso DA ACCESA (tasto H).
-//             Default: bianco-caldo 0xfff0d0.
-// La chiave è il path del modello, uguale ai <option value="..."> di index.html.
-// I modelli non elencati (es. enemyCar.glb) usano il fallback in _buildModelRig.
-// ============================================================================
 const GLOW_PATCHES = {
-  // ---- Red Kart -----------------------------------------------------------
+
   'models/kart.glb': {
     front: [
       { x: -0.48, y: 0.75, z: -1.405, w: 0.333, h: 0.23, shape: 'rect' },
@@ -30,7 +13,7 @@ const GLOW_PATCHES = {
       { x:  0.45, y: 0.65, z: 1.51, w: 0.22, h: 0.14, shape: 'rect' },
     ],
   },
-  // ---- Green Truck --------------------------------------------------------
+
   'models/kart2.glb': {
     front: [
       { x: -0.47, y: 0.74, z: -1.35, w: 0.32, h: 0.2, shape: 'rect' },
@@ -41,7 +24,7 @@ const GLOW_PATCHES = {
       { x:  0.43, y: 0.82, z: 1.35, w: 0.22, h: 0.22, shape: 'rect' },
     ],
   },
-  // ---- Purple Truck  →  patch ANTERIORI CIRCOLARI -------------------------
+
   'models/kart3.glb': {
     front: [
       { x: -0.43, y: 0.75, z: -1.51, w: 0.21, shape: 'circle', color: 0xf4b400, glow: 0xffd21a },
@@ -54,10 +37,6 @@ const GLOW_PATCHES = {
   },
 };
 
-// normalizza il path del modello in una chiave di GLOW_PATCHES.
-// Estrae 'models/xxx.glb' anche da URL assoluti (es. http://host/models/kart.glb),
-// così il caricamento iniziale (game.js usa un URL assoluto) trova la config
-// esattamente come changeModel (che passa il path relativo).
 function glowKey(url) {
   const m = (url || '').match(/models\/[^/?#]+\.glb/i);
   return m ? m[0] : (url || '').replace(/^\.?\//, '');
@@ -78,7 +57,7 @@ export class Kart {
   }
 
   async load(url) {
-    this.modelUrl = glowKey(url);   // chiave per GLOW_PATCHES
+    this.modelUrl = glowKey(url);
     const gltf = await new GLTFLoader().loadAsync(url);
     this._wireModel(gltf.scene);
     this._mode = 'model';
@@ -140,7 +119,7 @@ export class Kart {
   _buildModelRig(dim) {
     const len = dim.z, wid = dim.x, ht = dim.y;
     const rear = len * 0.42, top = ht;
-    const cfg = GLOW_PATCHES[this.modelUrl];   // luci per-modello (o undefined → fallback)
+    const cfg = GLOW_PATCHES[this.modelUrl];
 
     this.headlight = new THREE.SpotLight(0xfff0d0, 0, 34, Math.PI / 5, 0.4, 1.2);
     this.headlight.position.set(0, top * 0.55, -len * 0.45);
@@ -150,10 +129,6 @@ export class Kart {
     this.headlight.target = this.headTarget;
     this.headlight.castShadow = false;
 
-    // ----- FARI ANTERIORI (glow, accesi col tasto H) — parametri in GLOW_PATCHES -----
-    // Ogni patch ha il suo materiale: color = aspetto da SPENTA (default grigio
-    // chiaro, il purple truck usa il giallo), glow = colore da ACCESA. Tutti i
-    // materiali finiscono in _frontMats, gestiti da setHeadlights().
     this._frontMats = [];
     const frontMat = (spec) => {
       const m = new THREE.MeshStandardMaterial({
@@ -184,9 +159,6 @@ export class Kart {
       this.exhaustAnchors.push(a);
     }
 
-    // ----- STOP POSTERIORI (glow, si accende in frenata) — parametri in GLOW_PATCHES -----
-    // Da SPENTE: rosso scuro (base rossa + emissive tenue). In frenata update()
-    // alza l'emissiveIntensity per il rosso acceso e brillante.
     this.brakeMat = new THREE.MeshStandardMaterial({ color: 0x4a0006, emissive: 0x8a0a00, emissiveIntensity: 0.28, roughness: 0.6, side: THREE.DoubleSide });
     if (cfg) {
       for (const spec of cfg.rear || []) this.chassis.add(this._glowPatch(spec, this.brakeMat, false));
@@ -199,8 +171,6 @@ export class Kart {
     }
   }
 
-  // Crea una singola patch di glow (rettangolo o disco) da uno spec di GLOW_PATCHES.
-  // isFront=true → la patch guarda verso il muso (-z); isFront=false → verso il retro (+z).
   _glowPatch(spec, mat, isFront) {
     const geo = spec.shape === 'circle'
       ? new THREE.CircleGeometry((spec.w ?? 0.16) * 0.5, 24)
@@ -233,7 +203,7 @@ export class Kart {
     this.chassis.position.y = bob - squash * 0.5;
     this.chassis.scale.y = 1 + squash;
 
-    this.brakeMat.emissiveIntensity = state.braking ? 3 : 0.5;   // 0.5 = rosso scuro a riposo
+    this.brakeMat.emissiveIntensity = state.braking ? 3 : 0.5;
     const boostHex = state.boosting ? 0x662200 : 0x000000;
     for (const m of this.bodyMats) m.emissive.setHex(boostHex);
   }

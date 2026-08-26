@@ -1,6 +1,3 @@
-// particles.js — custom point-based particle systems (exhaust smoke, boost
-// flames, impact sparks). Simulated with explicit Euler integration; no libs.
-
 import * as THREE from 'three';
 import { radialSprite } from './textures.js';
 
@@ -68,7 +65,6 @@ export class Particles {
     this._c = new THREE.Color();
   }
 
-  // water splash: droplets kicked up + sideways from a wheel, scaled by speed
   splash(p, speed = 8) {
     const n = 3 + Math.floor(Math.min(6, speed * 0.4));
     for (let i = 0; i < n; i++) {
@@ -118,6 +114,6 @@ export class Particles {
     this.smoke.update(dt, 1.5, 0.98);
     this.boost.update(dt, 2, 0.9);
     this.spark.update(dt, -14, 0.96);
-    this.splashPool.update(dt, -16, 0.97);   // gravity pulls droplets back down
+    this.splashPool.update(dt, -16, 0.97);
   }
 }

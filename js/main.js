@@ -12,16 +12,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.1, 900);
 
-// FARETTO SHOWROOM (Posizionato sopra la griglia di partenza)
 const srSpot = new THREE.SpotLight(0xffffff, 0, 50, Math.PI/5, 0.5, 1);
 srSpot.position.set(0, 6, 2);
-// Ombra proiettata dal faretto 
+
 srSpot.castShadow = true;
 srSpot.shadow.mapSize.set(1024, 1024);
 srSpot.shadow.camera.near = 0.5;
@@ -46,7 +43,7 @@ const hud = {
   lives: $('hud-lives'), speed: $('hud-speed'), boostFill: $('hud-boost-fill'),
   needle: $('needle'), dialArc: $('dial-arc'),
   flash(text, dur = 1.5) { hudMsg.textContent = text; hudMsg.classList.add('show'); msgTimer = dur; },
-  // big centred countdown; passing '' clears it. A fresh <span> re-triggers the pop.
+
   setCountdown(label) {
     if (!label) { cdEl.classList.remove('show'); cdEl.innerHTML = ''; return; }
     cdEl.classList.add('show');
@@ -67,30 +64,26 @@ let built = false;
 let uiState = 'menu';
 let autoRotate = true;
 let rotSpeed = 0.5;
-let currentAngle = 0.66; // Angolo orbita
+let currentAngle = 0.66;
 let currentPitch = 0.12;
-const camRadius = 6.5;   // Raggio orbita
-let transitionTimer = 0;                     // Timer per l'animazione
-const startCamPos = new THREE.Vector3();     // Salva pos. iniziale
-let lightAngle = 20 * Math.PI / 180;         // azimut della luce dello showroom
+const camRadius = 6.5;
+let transitionTimer = 0;
+const startCamPos = new THREE.Vector3();
+let lightAngle = 20 * Math.PI / 180;
 
-// showroom helpers (transforms / textures / shading)
-
-// Sposta il faretto attorno al veicolo (direzione luce) + intensità — shading Blinn-Phong
 function updateShowroomLight() {
   const R = 4;
-  // Prendi la posizione di partenza, se la pista è stata caricata
+
   const startP = game.track ? game.track.startPos : new THREE.Vector3(0,0,0);
-  
+
   srSpot.position.set(
-    startP.x + Math.sin(lightAngle) * R, 
-    startP.y + 5.5, 
+    startP.x + Math.sin(lightAngle) * R,
+    startP.y + 5.5,
     startP.z + Math.cos(lightAngle) * R + 1.5
   );
   srSpot.intensity = parseFloat($('sr-light').value);
 }
 
-// Abbassa tutte le luci di scena (tranne il faretto) per l'effetto showroom
 function dimSceneForShowroom() {
   scene.traverse((obj) => {
     if (obj.isLight && obj !== srSpot) {
@@ -100,8 +93,6 @@ function dimSceneForShowroom() {
   });
 }
 
-// Giorno/notte nello showroom: cambia cielo + env-map + preset luci + lampioni,
-// poi ri-abbassa la scena. La scelta si porta anche in gara (via originalIntensity).
 function setShowroomDay(day) {
   if (game.env) game.env.setDay(day);
   if (game.track) game.track.setNightLamps(!day);
@@ -109,7 +100,6 @@ function setShowroomDay(day) {
   updateShowroomLight();
 }
 
-// itera i materiali standard del kart (salta luci / materiali non-standard)
 function forEachKartMat(fn) {
   if (!game.kart || !game.kart.root) return;
   game.kart.root.traverse((o) => {
@@ -119,7 +109,6 @@ function forEachKartMat(fn) {
   });
 }
 
-// applica i controlli texture/shading del modello
 function applyShowroomMaterial() {
   const showTex = $('sr-tex').checked;
   const wire = $('sr-wire').checked;
@@ -127,13 +116,12 @@ function applyShowroomMaterial() {
     if (m.userData._orig === undefined) {
       m.userData._orig = { map: m.map || null, metalness: m.metalness, roughness: m.roughness, wireframe: m.wireframe };
     }
-    m.map = showTex ? m.userData._orig.map : null;   // texture mapping on/off
-    m.wireframe = wire;                              // rappresentazione della mesh
+    m.map = showTex ? m.userData._orig.map : null;
+    m.wireframe = wire;
     m.needsUpdate = true;
   });
 }
 
-// ripristina l'aspetto originale del modello prima della gara (mantiene solo il modello scelto)
 function resetKartMaterial() {
   forEachKartMat((m) => {
     const o = m.userData._orig;
@@ -145,7 +133,7 @@ function resetKartMaterial() {
 
 async function startShowroom() {
   const diff = $('difficulty').value;
-  const shadows = true;            // always on (menu toggles removed)
+  const shadows = true;
   bloomOn = true;
   renderer.shadowMap.enabled = shadows;
 
@@ -176,24 +164,22 @@ async function startShowroom() {
     game.pos.copy(startP);
     game.vel.set(0, 0, 0);
     game.y = 0; game.vy = 0; game.airborne = false;
-    
+
     game.kart.root.position.set(startP.x, 0, startP.z);
     game.kart.root.rotation.y = startA + Math.PI;
-    
+
     game.kart.chassis.rotation.set(0, 0, 0);
     game.kart.chassis.position.set(0, 0, 0);
     game.kart.chassis.scale.set(1, 1, 1);
   }
 
   if (game.particles) {
-     game.particles.update(10.0); 
+     game.particles.update(10.0);
   }
 
-  // Effetti showroom
   $('sr-day').checked = game.env.isDay;
   dimSceneForShowroom();
 
-  // Accendiamo il faretto e prepariamo il materiale del veicolo
   if (game.kart) srSpot.target = game.kart.root;
   updateShowroomLight();
   applyShowroomMaterial();
@@ -209,21 +195,20 @@ async function startShowroom() {
 function startRace() {
   hideAllOverlays();
   show(hudEl);
-  resetKartMaterial();   // mantiene il modello scelto, scarta le modifiche di materiale dello showroom
+  resetKartMaterial();
 
   uiState = 'transitioning';
   transitionTimer = 1.5;
 
   startCamPos.copy(camera.position);
 
-  // Posiziona subito kart/stato di gioco sulla vera linea di partenza
   game.pos.copy(game.track.startPos); game.pos.y = 0;
   game.heading = game.track.startAngle;
   game.y = 0; game.vy = 0; game.airborne = false;
 
   if (game.kart) {
     game.kart.root.position.set(game.pos.x, game.y, game.pos.z);
-    game.kart.root.rotation.y = game.heading + Math.PI;   // stessa convenzione di _syncKart
+    game.kart.root.rotation.y = game.heading + Math.PI;
   }
   if (game.cam) {
     game.cam.setMode('chase');
@@ -238,17 +223,15 @@ function showEnd(win, timeStr, sub) {
   t.textContent = win ? 'FINISH!' : 'GAME OVER';
   t.className = win ? 'win' : 'lose';
   $('end-sub').textContent = sub || (win ? `Time ${timeStr}` : '');
-  hud.setCountdown('');                  // clear any leftover GO!
+  hud.setCountdown('');
   if (win) {
-    playFinishFlag(2.8);                  // big waving checkered flag first
+    playFinishFlag(2.8);
     setTimeout(() => show(overlays.end), 2500);
   } else {
     show(overlays.end);
   }
 }
 
-// A large black/white checkered flag waving across the screen (hand-drawn on a
-// 2D canvas with a per-column sine displacement — no imported animation).
 const flagCanvas = $('finish-flag');
 function playFinishFlag(duration = 2.8) {
   const ctx = flagCanvas.getContext('2d');
@@ -272,7 +255,7 @@ function playFinishFlag(duration = 2.8) {
       return [ox + u * fw, oy + v * fh + wave];
     };
     for (let i = 0; i < cols; i++) {
-      const shade = 0.72 + 0.28 * Math.cos((i / cols) * Math.PI * 3 - el * 7); // cloth lighting
+      const shade = 0.72 + 0.28 * Math.cos((i / cols) * Math.PI * 3 - el * 7);
       for (let j = 0; j < rows; j++) {
         const [x0, y0] = pt(i / cols, j / rows), [x1, y1] = pt((i + 1) / cols, j / rows);
         const [x2, y2] = pt((i + 1) / cols, (j + 1) / rows), [x3, y3] = pt(i / cols, (j + 1) / rows);
@@ -303,21 +286,18 @@ function togglePause() {
 $('btn-play').onclick = startShowroom;
 $('btn-start-race').onclick = startRace;
 
-// Auto-rotate on/off
 $('sr-auto-rot').onchange = (e) => {
   autoRotate = e.target.checked;
 };
 
-// rotation speed (auto mode)
 $('sr-rot').oninput = (e) => { if (uiState === 'showroom') rotSpeed = parseFloat(e.target.value); };
 
-// Drag del mouse per orbitare liberamente attorno al veicolo nello showroom 
 let srDragging = false;
 let srLastX = 0, srLastY = 0;
-const SR_DRAG_SENSITIVITY = 0.008;   // radianti per pixel (orizzontale)
-const SR_PITCH_SENSITIVITY = 0.006;  // radianti per pixel (verticale)
-const PITCH_MIN = -0.15;            
-const PITCH_MAX = 1.3;               
+const SR_DRAG_SENSITIVITY = 0.008;
+const SR_PITCH_SENSITIVITY = 0.006;
+const PITCH_MIN = -0.15;
+const PITCH_MAX = 1.3;
 
 canvas.addEventListener('pointerdown', (e) => {
   if (uiState !== 'showroom') return;
@@ -343,25 +323,22 @@ canvas.addEventListener('pointerup', (e) => {
 });
 canvas.addEventListener('pointercancel', () => { srDragging = false; });
 
-// Ambiente giorno/notte (anche nello showroom); la scelta si porta in gara
 $('sr-day').onchange = (e) => { if (uiState === 'showroom') setShowroomDay(e.target.checked); };
 
-// Shading (Blinn-Phong): intensità + direzione della luce, lucentezza speculare
 $('sr-light').oninput = () => { if (uiState === 'showroom') updateShowroomLight(); };
 $('sr-light-dir').oninput = (e) => {
   lightAngle = parseFloat(e.target.value) * Math.PI / 180;
   if (uiState === 'showroom') updateShowroomLight();
 };
 
-// Texture & mesh: mostra/nascondi la texture, wireframe
 $('sr-tex').onchange = () => { if (uiState === 'showroom') applyShowroomMaterial(); };
 $('sr-wire').onchange = () => { if (uiState === 'showroom') applyShowroomMaterial(); };
 
 $('model-select').onchange = async (e) => {
   if (!game.kart) return;
   await game.kart.changeModel(e.target.value);
-  srSpot.target = game.kart.root;   // riaggancia il faretto al nuovo modello
-  applyShowroomMaterial();          // riapplica l'aspetto corrente
+  srSpot.target = game.kart.root;
+  applyShowroomMaterial();
 };
 
 $('btn-resume').onclick = togglePause;
@@ -374,7 +351,7 @@ $('btn-cam').onclick = () => hud.flash('Camera: ' + game.cycleCam(), 1);
 $('btn-day').onclick = () => hud.flash(game.toggleDay() ? 'Day' : 'Night', 1);
 
 window.addEventListener('keydown', (e) => {
-  // Nello showroom: H accende/spegne i fari per vedere l'anteprima del glow.
+
   if (uiState === 'showroom') {
     if (e.code === 'KeyH' && game.kart) game.kart.setHeadlights(!game.kart.headlightsOn);
     return;
@@ -403,7 +380,7 @@ function loop() {
   const t = clock.elapsedTime;
 
   if (built) {
-    // Ottieni la posizione di partenza della pista (o origine come fallback)
+
     const startP = game.track ? game.track.startPos : new THREE.Vector3(0, 0, 0);
 
     if (uiState === 'showroom') {
@@ -411,16 +388,13 @@ function loop() {
 
       if (game.kart) {
         const showAngle = game.track ? game.track.startAngle : 0;
-        game.kart.root.rotation.y = showAngle + Math.PI; // stessa convenzione di _syncKart
-      }
-      
-      if (autoRotate) {
-      currentAngle += rotSpeed * dtC; // Calcolo angolo (solo orizzontale)
+        game.kart.root.rotation.y = showAngle + Math.PI;
       }
 
-      // Orbita telecamera attorno alla griglia di partenza:
-      // currentAngle = rotazione orizzontale
-      // currentPitch = inclinazione verticale 
+      if (autoRotate) {
+      currentAngle += rotSpeed * dtC;
+      }
+
       const horizR = Math.cos(currentPitch) * camRadius;
       const height = Math.sin(currentPitch) * camRadius;
       camera.position.x = startP.x + Math.sin(currentAngle) * horizR;
@@ -429,39 +403,34 @@ function loop() {
       camera.lookAt(startP.x, startP.y + 0.5, startP.z);
 
     } else if (uiState === 'transitioning') {
-      
-      // Calcola quanto siamo avanti nell'animazione (da 0 a 1)
+
       transitionTimer -= dt;
       let progress = 1 - (transitionTimer / 1.5);
       if (progress > 1) progress = 1;
-      
-      // Curva di accelerazione/decelerazione (Ease-in-out)
+
       const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
 
-      // Accende le luci della pista gradualmente
       scene.traverse(obj => {
         if (obj.isLight && obj !== srSpot && obj.userData.originalIntensity !== undefined) {
           obj.intensity = 0.02 + (obj.userData.originalIntensity - 0.02) * ease;
         }
       });
-      // Spegne faretto showroom 
+
       const maxSpot = parseFloat($('sr-light').value) || 1;
       srSpot.intensity = maxSpot - (maxSpot * ease);
 
-      // Transizione camera
       game.updateCamera(dt);
-      camera.position.lerpVectors(startCamPos, camera.position, ease); 
-      camera.lookAt(startP.x, startP.y + 0.5, startP.z); 
+      camera.position.lerpVectors(startCamPos, camera.position, ease);
+      camera.lookAt(startP.x, startP.y + 0.5, startP.z);
 
-      // partenza gara
       if (transitionTimer <= 0) {
         srSpot.intensity = 0;
         uiState = 'playing';
         game.start($('difficulty').value);
       }
-      
+
     } else {
-      // In gara normale
+
       game.update(dt, t);
       game.updateCamera(dt);
     }

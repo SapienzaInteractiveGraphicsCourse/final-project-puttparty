@@ -1,20 +1,9 @@
-// water.js — animated, light-reflecting water surface.
-//
-// Same technique as the reference project (Project_esempio): a subdivided mesh
-// whose vertices are displaced every frame by a sum of sine waves (normals
-// recomputed so the light catches the crests), lit with a MeshPhongMaterial
-// (specular + shininess) and a tiled normal map that scrolls across the surface
-// so it shimmers and reflects the sun / track lights. Nothing is imported — all
-// the motion is computed here in JavaScript.
-
 import * as THREE from 'three';
 import { waterSpecular } from './textures.js';
 
 const _loader = new THREE.TextureLoader();
 let _normalsSrc = null;
 
-// Standard tiled water normal map (from the reference project's images/). Loaded
-// once and cloned per surface so each can carry its own repeat / scroll offset.
 function normalsTexture() {
   if (!_normalsSrc) {
     _normalsSrc = _loader.load(new URL('assets/waternormals.jpg', document.baseURI).href);
@@ -23,16 +12,12 @@ function normalsTexture() {
   return _normalsSrc.clone();
 }
 
-// flat rectangular grid in the XZ plane (local +Y is displaced upward)
 function rectGeometry(w, h, sw, sh) {
   const geo = new THREE.PlaneGeometry(w, h, sw, sh);
   geo.rotateX(-Math.PI / 2);
   return geo;
 }
 
-// flat disc in the XZ plane: a regular subdivided grid clipped to a circle.
-// (A radial triangle-fan would pinch into a star at the centre vertex; a grid
-//  has a clean 4-triangle centre, so the rippled surface stays smooth.)
 function discGeometry(radius, grid) {
   const geo = new THREE.PlaneGeometry(radius * 2, radius * 2, grid, grid);
   geo.rotateX(-Math.PI / 2);
@@ -40,7 +25,7 @@ function discGeometry(radius, grid) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i);
     const d = Math.hypot(x, z);
-    if (d > radius) { const s = radius / d; p.setX(i, x * s); p.setZ(i, z * s); } // pull corners onto the rim
+    if (d > radius) { const s = radius / d; p.setX(i, x * s); p.setZ(i, z * s); }
   }
   p.needsUpdate = true;
   geo.computeVertexNormals();
@@ -63,7 +48,7 @@ export class Water {
     const normalMap = normalsTexture();
     normalMap.repeat.set(repeat, repeat);
     this.normalMap = normalMap;
-    
+
     const specMap = waterSpecular();
     specMap.repeat.set(repeat, repeat);
 
@@ -78,12 +63,10 @@ export class Water {
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.receiveShadow = true;
 
-    // cache flat rest positions + per-vertex wave parameters
     const p = geo.attributes.position;
     this._pos = p;
     this._rest = p.array.slice();
-    // smoothly damp the displacement toward the mesh centre so the triangle fan
-    // at a disc's centre vertex doesn't pinch into a star
+
     let maxD = 1e-3;
     for (let i = 0; i < p.count; i++) maxD = Math.max(maxD, Math.hypot(p.getX(i), p.getZ(i)));
     const fadeR = 0.14 * maxD;
@@ -91,7 +74,7 @@ export class Water {
     for (let i = 0; i < p.count; i++) {
       const d = Math.hypot(this._rest[i * 3], this._rest[i * 3 + 2]);
       const t = Math.min(1, d / fadeR);
-      this._damp[i] = t * t * (3 - 2 * t);   // smoothstep
+      this._damp[i] = t * t * (3 - 2 * t);
     }
     this._rnd = [];
     for (let i = 0; i < p.count; i++) {

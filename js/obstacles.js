@@ -1,28 +1,17 @@
-// obstacles.js
-// Procedurally animated hazards. Every obstacle:
-//   - builds its meshes from primitives and adds them to the scene,
-//   - animates itself each frame in update(dt, t) (hand-written, no clips),
-//   - reports collisions through check(pos, radius) -> null | {kind, ...},
-//   - may provide a walkable surface through support(x, z) -> y | null.
-
-
 import * as THREE from 'three';
 import * as TEX from './textures.js';
 import { Water } from './water.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Kart } from './kart.js';
 
 function fwd(a) { return new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); }
 function right(a) { return new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); }
 
-// signed local coords of world (x,z) in an oriented frame centred at c
 function toLocal(x, z, c, a) {
   const rx = x - c.x, rz = z - c.z;
   const r = right(a), f = fwd(a);
   return { lx: rx * r.x + rz * r.z, lz: rx * f.x + rz * f.z };
 }
 
-// circle (px,pz,rad) vs oriented box (half extents hx,hz) at centre c angle a
 function circleBox(px, pz, rad, c, a, hx, hz) {
   const { lx, lz } = toLocal(px, pz, c, a);
   const cx = THREE.MathUtils.clamp(lx, -hx, hx);
@@ -30,7 +19,7 @@ function circleBox(px, pz, rad, c, a, hx, hz) {
   const dx = lx - cx, dz = lz - cz;
   const d2 = dx * dx + dz * dz;
   if (d2 > rad * rad) return null;
-  // outward normal in world space
+
   const nlx = (lx === cx) ? (lx >= 0 ? 1 : -1) : dx;
   const nlz = (lz === cz) ? 0 : dz;
   const r = right(a), f = fwd(a);
@@ -60,7 +49,6 @@ class Base {
   _shadow() { this.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); }
 }
 
-// ---------- 1. Rotating arm (sweeps across the road) ----------
 export class RotatingArm extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
@@ -87,28 +75,26 @@ export class RotatingArm extends Base {
   check(pos, rad) {
     const a = this.angle + this.arm.rotation.y;
     const n = circleBox(pos.x, pos.z, rad, this.pos, a, this.half, 0.5);
-    return n ? { kind: 'bounce', normal: n, strength: 16 } : null;
+    return n ? { kind: 'crush' } : null;
   }
 }
 
-// ---------- 2. Swinging hammer / Wrecking Stone (pendulum) ----------
 export class Hammer extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
     const hw = track.halfWidth;
-    
+
     const woodTex = TEX.wood();
-    const frameMat = new THREE.MeshStandardMaterial({ 
-      map: woodTex.map, 
-      normalMap: woodTex.normalMap, 
-      roughness: 0.85 
+    const frameMat = new THREE.MeshStandardMaterial({
+      map: woodTex.map,
+      normalMap: woodTex.normalMap,
+      roughness: 0.85
     });
 
     const cableMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.9, roughness: 0.3 });
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0x666a70, roughness: 0.95, metalness: 0.05 });
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.9, roughness: 0.3 });
 
-    // Telaio di supporto (pali laterali e trave superiore)
     for (const s of [-1, 1]) {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 8.2, 8), frameMat);
       leg.position.set(s * (hw + 0.5), 4.1, 0);
@@ -117,30 +103,26 @@ export class Hammer extends Base {
     }
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, (hw + 0.7) * 2, 8), frameMat);
     top.rotation.z = Math.PI / 2;
-    top.position.y = 8.1; 
+    top.position.y = 8.1;
     this.group.add(top);
 
-    // Perno di rotazione
     this.pivot = new THREE.Group();
     this.pivot.position.y = 8.1;
 
-    // CAVO PIÙ CORTO 
     const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 5.3, 8), cableMat);
     cable.position.set(0, -2.65, 0);
     this.pivot.add(cable);
 
-    // GANCIO ALZATO 
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.06, 8, 12), ironMat);
     hook.position.set(0, -5.4, 0);
     this.pivot.add(hook);
 
-    // MASSO ALZATO 
     this.head = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 1), stoneMat);
     this.head.position.y = -6.5;
     this.pivot.add(this.head);
 
     this.group.add(this.pivot);
-    this.amp = opts.amp || 1.1; 
+    this.amp = opts.amp || 1.1;
     this.speed = opts.speed || 1.6;
     this._headWorld = new THREE.Vector3();
     this._shadow();
@@ -156,34 +138,29 @@ export class Hammer extends Base {
     const dx = pos.x - this._headWorld.x, dz = pos.z - this._headWorld.z;
     const R = 1.35 + rad;
     if (dx * dx + dz * dz < R * R) {
-      return { kind: 'bounce', normal: new THREE.Vector3(dx, 0, dz).normalize(), strength: 22 };
+      return { kind: 'crush' };
     }
     return null;
   }
 }
 
-
-// ---------- 3. Enemy Car (rams across the road) ----------
 export class EnemyCar extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
-    
+
     this.rammer = new THREE.Group();
     this.group.add(this.rammer);
 
-    // Istanziamo il Kart nemico
     this.enemyKart = new Kart();
     this.enemyKart.load('./models/kart2.glb');
-    
-    // Orientamento fisso di traverso (non si girerà mai più)
+
     this.enemyKart.root.rotation.y = Math.PI / 2;
     this.rammer.add(this.enemyKart.root);
 
     this.speed = opts.speed || 1.7;
-    this.travelWidth = track.halfWidth - 1.5; 
-    this.phaseOffset = (opts.side === -1) ? Math.PI : 0; 
-    
-    // Vettori temporanei per recuperare la posizione dei due tubi di scarico
+    this.travelWidth = track.halfWidth - 1.5;
+    this.phaseOffset = (opts.side === -1) ? Math.PI : 0;
+
     this._noseWorld = new THREE.Vector3();
     this._e0 = new THREE.Vector3();
     this._e1 = new THREE.Vector3();
@@ -191,29 +168,23 @@ export class EnemyCar extends Base {
 
   update(dt, t, particles) {
     const currentPhase = (t * this.speed) + this.phaseOffset;
-    
-    // Posizione sull'asse X
+
     this.rammer.position.x = Math.sin(currentPhase) * this.travelWidth;
-    
-    // Calcolo di Velocità e Accelerazione reali (moto armonico)
+
     const velocity = Math.cos(currentPhase) * this.speed;
     const acceleration = -Math.sin(currentPhase) * (this.speed * this.speed);
 
-    // Simulazione dello stato del Kart
     const fakeState = {
       speed: velocity * 15,
-      accel: -acceleration * 25, // per animazione pitch
+      accel: -acceleration * 25,
       steerInput: 0,
-      drifting: false,
       airborne: false,
-      braking: (velocity * acceleration < 0), // Frenata
+      braking: (velocity * acceleration < 0),
       boosting: false
     };
-    
-    // update sospensioni e le ruote del kart nemico
+
     this.enemyKart.update(dt, fakeState);
 
-    // particelle di scarico
     if (particles) {
       this.enemyKart.exhaustWorld(this._e0, this._e1);
       particles.exhaust(this._e0);
@@ -225,27 +196,26 @@ export class EnemyCar extends Base {
 
   check(pos, rad) {
     const dx = pos.x - this._noseWorld.x, dz = pos.z - this._noseWorld.z;
-    const R = 1.6 + rad;   // matches the slightly larger obstacle car
+    const R = 1.6 + rad;
     if (dx * dx + dz * dz < R * R) {
-      return { kind: 'crush' };
+      return { kind: 'crush', message: 'Crushed!' };
     }
     return null;
   }
 }
 
-// ---------- 4. Conveyor belt ----------
 export class Conveyor extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
     this.len = opts.len || 12;
-    this.dir = opts.dir || 1; // +1 pushes right, -1 left
+    this.dir = opts.dir || 1;
     this.beltTex = TEX.belt();
     this.beltTex.center.set(0.5, 0.5);
     this.beltTex.rotation = Math.PI / 2;
     const belt = new THREE.Mesh(new THREE.BoxGeometry(track.halfWidth * 2 - 0.4, 0.2, this.len),
       new THREE.MeshStandardMaterial({ map: this.beltTex, metalness: 0.3, roughness: 0.8 }));
     belt.position.y = 0.12; this.belt = belt; this.group.add(belt);
-    // rollers at the ends
+
     for (const s of [-1, 1]) {
       const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, track.halfWidth * 2 - 0.4, 12),
         new THREE.MeshStandardMaterial({ color: 0x555, metalness: 0.9, roughness: 0.3 }));
@@ -267,7 +237,6 @@ export class Conveyor extends Base {
   }
 }
 
-// ---------- 5. Jump ramp ----------
 export class Ramp extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
@@ -278,15 +247,14 @@ export class Ramp extends Base {
     const geo = new THREE.BufferGeometry();
     const h = this.height, hl = this.len / 2, hw = w / 2;
     const v = [
-      -hw, 0, -hl, hw, 0, -hl, hw, 0, hl, -hw, 0, hl,   // base
-      -hw, h, hl, hw, h, hl,                             // top edge (raised at the forward exit)
+      -hw, 0, -hl, hw, 0, -hl, hw, 0, hl, -hw, 0, hl,
+      -hw, h, hl, hw, h, hl,
     ];
     geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    // planar UVs (u across the width, v along the ramp) so the diamond-plate
-    // colour + normal maps tile properly across the wedge
+
     geo.setAttribute('uv', new THREE.Float32BufferAttribute([
-      0, 0, 1, 0, 1, 1, 0, 1,   // base corners
-      0, 1, 1, 1,               // raised front edge
+      0, 0, 1, 0, 1, 1, 0, 1,
+      0, 1, 1, 1,
     ], 2));
     geo.setIndex([0, 2, 1, 0, 3, 2, 3, 5, 2, 3, 4, 5, 0, 5, 4, 0, 1, 5, 0, 4, 3, 1, 2, 5]);
     geo.computeVertexNormals();
@@ -305,22 +273,22 @@ export class Ramp extends Base {
   support(x, z) {
     const { lx, lz } = toLocal(x, z, this.pos, this.angle);
     if (Math.abs(lx) < this.hw && Math.abs(lz) < this.half) {
-      const t = (lz + this.half) / this.len; // 0 at entry (-half), 1 at exit (+half)
-      return this.height * t;                // rises toward the forward exit
+      const t = (lz + this.half) / this.len;
+      return this.height * t;
     }
     return null;
   }
   check(pos, rad, vel) {
     const { lx, lz } = toLocal(pos.x, pos.z, this.pos, this.angle);
-    if (Math.abs(lx) > this.hw) return null;            // only around the ramp
-    if (lz < -this.half - rad || lz > this.half + 1.2) return null; // and only within its footprint
+    if (Math.abs(lx) > this.hw) return null;
+    if (lz < -this.half - rad || lz > this.half + 1.2) return null;
     const f = fwd(this.angle);
-    const vDir = vel ? (vel.x * f.x + vel.z * f.z) : 1; // >0 = travelling the right way
-    // the raised exit end is a solid wall from the wrong side: block backward entry
+    const vDir = vel ? (vel.x * f.x + vel.z * f.z) : 1;
+
     if (lz > this.half - 0.4 && vDir < 1.5) {
-      return { kind: 'wall', normal: f };               // shove back the way it came
+      return { kind: 'wall', normal: f };
     }
-    // launch off the top only when travelling forward fast enough
+
     if (vDir > 3 && lz > this.half - 0.6 && lz < this.half + 0.6) {
       return { kind: 'ramp', boost: 7 };
     }
@@ -328,7 +296,6 @@ export class Ramp extends Base {
   }
 }
 
-// ---------- 6. Industrial fan (blows the kart sideways) ----------
 export class Fan extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
@@ -337,44 +304,38 @@ export class Fan extends Base {
     const cx = this.side * (hw + 2.2);
 
     const { map: plateMap, normalMap: plateNorm } = TEX.metalPlate('#7d8794');
-    const housingMat = new THREE.MeshStandardMaterial({ 
-      map: plateMap, 
-      normalMap: plateNorm, 
-      metalness: 0.75, 
-      roughness: 0.4, 
-      side: THREE.DoubleSide 
+    const housingMat = new THREE.MeshStandardMaterial({
+      map: plateMap,
+      normalMap: plateNorm,
+      metalness: 0.75,
+      roughness: 0.4,
+      side: THREE.DoubleSide
     });
     const metalDark = new THREE.MeshStandardMaterial({color: 0x333333, metalness: 0.9, roughness: 0.3});
 
-    // 1. CILINDRO ESTERNO
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 1.4, 24, 1, true), housingMat);
     drum.rotation.z = Math.PI / 2;
     drum.position.set(cx, 2.4, 0);
     this.group.add(drum);
 
-    // 2. COPERTURA POSTERIORE
     const backCover = new THREE.Mesh(new THREE.CircleGeometry(2.3, 24), housingMat);
     backCover.rotation.y = this.side > 0 ? -Math.PI / 2 : Math.PI / 2;
     backCover.position.set(cx + this.side * 0.7, 2.4, 0);
     this.group.add(backCover);
 
-    // Anello decorativo anteriore
     const rimFront = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.12, 10, 24), metalDark);
     rimFront.rotation.y = Math.PI / 2;
     rimFront.position.set(cx - this.side * 0.7, 2.4, 0);
     this.group.add(rimFront);
 
-    // 3. MOZZO CENTRALE + PALE ROTANTI
     this.blades = new THREE.Group();
     this.blades.position.set(cx - this.side * 0.2, 2.4, 0);
     this.blades.rotation.y = Math.PI / 2;
 
-    // Mozzo 
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.6, 16), metalDark);
     hub.rotation.x = Math.PI / 2;
     this.blades.add(hub);
 
-    // 3 Pale 
     const bladeMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.8, roughness: 0.3, side: THREE.DoubleSide });
     const numBlades = 3;
     for (let i = 0; i < numBlades; i++) {
@@ -383,19 +344,18 @@ export class Fan extends Base {
 
       const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.55, 0.05), bladeMat);
       bladeMesh.position.y = 1.15;
-      bladeMesh.rotation.y = 0.35; // Inclinazione della pala dell'elica
+      bladeMesh.rotation.y = 0.35;
       bladeGroup.add(bladeMesh);
 
       this.blades.add(bladeGroup);
     }
     this.group.add(this.blades);
 
-    // 4. SUPPORTI ESTERNI
     const legMat = new THREE.MeshStandardMaterial({color: 0x333333, metalness: 0.9, roughness: 0.3});
     for (const s of [-1, 1]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), legMat);
-      leg.position.set(cx, 0, s * 2.5); 
-      leg.rotation.x = s * -0.8; // Inclinati 
+      leg.position.set(cx, 0, s * 2.5);
+      leg.rotation.x = s * -0.8;
       this.group.add(leg);
     }
 
@@ -405,8 +365,6 @@ export class Fan extends Base {
     this._fanX = cx;
     this._shadow();
 
-    // hand-animated "wind gust" streaks blown from the fan across the road
-    // (added after _shadow so they don't cast shadows)
     this.wind = [];
     this._windReach = this.reach * 0.95;
     const windMat = new THREE.MeshBasicMaterial({ color: 0xe4f2ff, transparent: true, opacity: 0, depthWrite: false });
@@ -421,7 +379,7 @@ export class Fan extends Base {
 
   update(dt, t) {
     this.blades.rotation.z = t * this.speed;
-    // wind streaks flow from the fan outward across the road (stronger gusts)
+
     for (const w of this.wind) {
       w.t += dt * w.spd;
       if (w.t > 1) w.t -= 1;
@@ -443,7 +401,6 @@ export class Fan extends Base {
   }
 }
 
-// ---------- 7. Crane carrying a container across the path ----------
 export class CraneContainer extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
@@ -451,17 +408,14 @@ export class CraneContainer extends Base {
     const redMetal = new THREE.MeshStandardMaterial({ color: 0x992222, metalness: 0.6, roughness: 0.5 });
     const towerX = -(track.halfWidth + 3);
 
-    // Torre principale
     const tower = new THREE.Mesh(new THREE.BoxGeometry(1.2, 14, 1.2), steel);
     tower.position.set(towerX, 7, 0);
     this.group.add(tower);
-    
-    // Braccio orizzontale
+
     const jib = new THREE.Mesh(new THREE.BoxGeometry((track.halfWidth + 3) * 2 + 0.5, 0.8, 0.8), steel);
     jib.position.set(0, 13.5, 0);
     this.group.add(jib);
 
-    // NUOVO: Giunto strutturale cubico all'angolo
     const joint = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 1.6), steel);
     joint.position.set(towerX, 13.5, 0);
     this.group.add(joint);
@@ -479,8 +433,7 @@ export class CraneContainer extends Base {
     this.trolley = new THREE.Group();
     this.trolley.position.y = 13;
     this.group.add(this.trolley);
-    
-    // Container appeso
+
     this.container = new THREE.Group();
     const box = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 5),
       new THREE.MeshStandardMaterial({ color: opts.color || 0xcc4422, metalness: 0.5, roughness: 0.6 }));
@@ -491,16 +444,15 @@ export class CraneContainer extends Base {
         new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.15 }));
       rib.position.x = i; this.container.add(rib);
     }
-    // CONTAINER pos
-    this.container.position.y = -10.5; 
+
+    this.container.position.y = -10.5;
     this.trolley.add(this.container);
 
-    // CAVI 
     const cableGeo = new THREE.CylinderGeometry(0.05, 0.05, 9.5, 6);
     const cableMatMesh = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.9, roughness: 0.3 });
     for (const sx of [-1.5, 1.5]) {
       const cable = new THREE.Mesh(cableGeo, cableMatMesh);
-      cable.position.set(sx, -4.75, 0); // Y ricalcolato
+      cable.position.set(sx, -4.75, 0);
       this.trolley.add(cable);
     }
 
@@ -519,23 +471,20 @@ export class CraneContainer extends Base {
     const cx = this._cWorld.x, cz = this._cWorld.z;
     const { lx, lz } = toLocal(pos.x, pos.z, { x: cx, z: cz }, this.angle);
     if (Math.abs(lx) < 2 + rad && Math.abs(lz) < 2.5 + rad) {
-      const dx = pos.x - cx, dz = pos.z - cz;
-      return { kind: 'bounce', normal: new THREE.Vector3(dx, 0, dz).normalize(), strength: 18 };
+      return { kind: 'crush' };
     }
     return null;
   }
 }
 
-// ---------- 8. Water puddle strip (slows you down) ----------
 export class WaterPuddle extends Base {
   constructor(scene, track, dist, opts) {
     super(scene, track, dist, opts);
-    this.width = opts.width || 6;          // extent along the track
+    this.width = opts.width || 6;
     this.halfW = track.halfWidth;
     this.half = this.width / 2;
     const w = track.halfWidth * 2 + 0.4;
 
-    // opaque deep-water bed (covers the road + centre line beneath the water)
     const bed = new THREE.Mesh(
       new THREE.BoxGeometry(w, 0.08, this.width),
       new THREE.MeshStandardMaterial({ color: 0x0c3a4c, roughness: 0.8, metalness: 0.1 })
@@ -543,8 +492,6 @@ export class WaterPuddle extends Base {
     bed.position.y = 0.055; bed.receiveShadow = true;
     this.group.add(bed);
 
-    // animated water surface just above the bed (small amplitude → stays shallow
-    // but always above the bed top ≈0.095 so the troughs don't clip through it)
     this.water = new Water({
       shape: 'rect', width: w, height: this.width, segments: 28,
       color: 0x2f6f8f, opacity: 0.92, repeat: 3, amplitude: 0.03,
@@ -552,7 +499,6 @@ export class WaterPuddle extends Base {
     this.water.mesh.position.y = 0.13;
     this.group.add(this.water.mesh);
 
-    // low kerbed rims to frame the puddle (no longer a "danger" hazard)
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x203a44, roughness: 0.8 });
     for (const s of [-1, 1]) {
       const rim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, 0.3), rimMat);
@@ -570,4 +516,3 @@ export class WaterPuddle extends Base {
     return null;
   }
 }
-

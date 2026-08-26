@@ -21,7 +21,6 @@ html, body {
 
 .hidden { display: none !important; }
 
-/* ---------- overlays ---------- */
 .overlay {
   position: fixed; inset: 0;
   display: flex; align-items: center; justify-content: center;
@@ -75,7 +74,6 @@ h2 { font-size: 30px; }
 }
 .btn-primary:hover { filter: brightness(1.08); }
 
-/* ---------- showroom ---------- */
 .showroom-panel {
   position: absolute; bottom: 32px; right: 32px;
   width: 360px; text-align: left; padding: 22px 26px;
@@ -99,13 +97,11 @@ h2 { font-size: 30px; }
 .controls-help ul { list-style: none; font-size: 13px; color: #9aa4b2; line-height: 1.7; }
 .controls-help b { color: #dfe6ee; }
 
-/* ---------- loading ---------- */
 #loading { background: #05070c; backdrop-filter: none; }
 .bar { width: 100%; height: 12px; background: #1a1f2b; border-radius: 6px; overflow: hidden; margin: 18px 0 8px; }
 #bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .2s; }
 #loading-pct { color: #9aa4b2; font-size: 13px; }
 
-/* ---------- HUD ---------- */
 #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; font-variant-numeric: tabular-nums; }
 #hud button { pointer-events: auto; }
 
@@ -148,7 +144,6 @@ h2 { font-size: 30px; }
 #end-title.lose { color: #ff5a2c; }
 #end-sub { color: #9aa4b2; margin-bottom: 20px; }
 
-/* ---- Start countdown (3 · 2 · 1 · GO!) ---- */
 .countdown {
   position: fixed; inset: 0; display: none;
   align-items: center; justify-content: center;
@@ -169,25 +164,21 @@ h2 { font-size: 30px; }
   100% { transform: scale(.4); opacity: 0; }
 }
 
-/* ---- Finish checkered flag ---- */
 .finish-flag {
   position: fixed; inset: 0; width: 100vw; height: 100vh;
   display: none; pointer-events: none; z-index: 45;
 }
 .finish-flag.show { display: block; }
 
-/* ---- Main menu ---- */
-
 #menu {
   background: url('../assets/menu-bg2.png') center center / cover no-repeat !important;
 }
 
-/* Sfocatura */
 #menu::before {
   content: '';
   position: absolute;
   inset: 0;
-  backdrop-filter: blur(6px);        
+  backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(8px);
   z-index: -1;
 }
@@ -216,7 +207,6 @@ h2 { font-size: 30px; }
   box-shadow: 0 8px 26px rgba(255,120,20,.35);
 }
 
-/* collapsible controls (native <details>) */
 .controls-help { margin-top: 14px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 12px; text-align: left; }
 .controls-help summary {
   list-style: none; cursor: pointer; user-select: none;
@@ -230,7 +220,6 @@ h2 { font-size: 30px; }
 .controls-help[open] summary::before { transform: rotate(90deg); }
 .controls-help[open] .key-grid { margin-top: 10px; }
 
-/* control keys as a tidy grid of key-caps */
 .key-grid {
   display: grid; grid-template-columns: auto 1fr; gap: 5px 14px;
   align-items: center; font-size: 12.5px; color: #aeb7c4;
@@ -244,7 +233,7 @@ kbd {
   border: 1px solid #3a4252; border-bottom-color: #0f131a;
   border-radius: 5px; box-shadow: 0 2px 0 rgba(0,0,0,.4);
 }
-/* per drag and click showroom*/
+
 #showroom {
   pointer-events: none;
 }

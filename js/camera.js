@@ -1,6 +1,3 @@
-// camera.js — several viewpoints with smooth follow. Modes: chase, cockpit,
-// top-down, orbit (free look with the mouse).
-
 import * as THREE from 'three';
 
 export const CAM_MODES = ['chase', 'cockpit', 'top', 'orbit'];
@@ -23,7 +20,6 @@ export class CameraRig {
     return this.mode;
   }
 
-  // kart: {position, heading(angle), speed}, input for orbit
   update(dt, kart, input, instant = false) {
     const heading = kart.heading;
     const forward = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading));
@@ -38,11 +34,11 @@ export class CameraRig {
     } else if (this.mode === 'cockpit') {
       desiredPos.copy(pos).addScaledVector(forward, 0.2).add(new THREE.Vector3(0, 1.6, 0));
       lookAt.copy(pos).addScaledVector(forward, 8).add(new THREE.Vector3(0, 1.3, 0));
-      instant = true; // no lag inside the cockpit
+      instant = true;
     } else if (this.mode === 'top') {
       desiredPos.copy(pos).add(new THREE.Vector3(0, 26, 0.01));
       lookAt.copy(pos);
-    } else { // orbit
+    } else {
       if (input) {
         this.orbitYaw -= input.mouse.dx * 0.005;
         this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + input.mouse.dy * 0.005, 0.05, 1.4);
