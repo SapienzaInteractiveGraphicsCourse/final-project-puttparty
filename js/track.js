@@ -54,7 +54,6 @@ export class Track {
 
     this._buildGround(scene);
     this._buildRoad(scene);
-    this._buildKerbs(scene);
     this._buildBarriers(scene);
     this._buildCheckpointGates(scene);
     this._buildStartFinish(scene);
@@ -168,39 +167,6 @@ export class Track {
     }
   }
 
-  _buildKerbs(scene) {
-    const KW = 0.7;
-    const map = TEX.kerb();
-    for (const side of [-1, 1]) {
-      const positions = [], uvs = [], indices = [];
-      let vi = 0;
-      for (let i = 0; i < this.pts.length - 1; i++) {
-        const a = this.pts[i], b = this.pts[i + 1];
-        const rA = this._basis(this.head[i]).right;
-        const rB = this._basis(this.head[i + 1]).right;
-        const inA = a.clone().addScaledVector(rA, side * HALF_W);
-        const outA = a.clone().addScaledVector(rA, side * (HALF_W + KW));
-        const inB = b.clone().addScaledVector(rB, side * HALF_W);
-        const outB = b.clone().addScaledVector(rB, side * (HALF_W + KW));
-        const uA = this.cum[i] / 2, uB = this.cum[i + 1] / 2;
-        positions.push(inA.x, 0.05, inA.z, outA.x, 0.05, outA.z, inB.x, 0.05, inB.z, outB.x, 0.05, outB.z);
-        uvs.push(uA, 0, uA, 1, uB, 0, uB, 1);
-
-        if (side < 0) indices.push(vi, vi + 2, vi + 1, vi + 1, vi + 2, vi + 3);
-        else indices.push(vi, vi + 1, vi + 2, vi + 1, vi + 3, vi + 2);
-        vi += 4;
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      geo.setIndex(indices);
-      geo.computeVertexNormals();
-      const kerb = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: map.clone(), roughness: 0.7 }));
-      kerb.material.map.needsUpdate = true;
-      kerb.receiveShadow = true;
-      scene.add(kerb);
-    }
-  }
 
   _buildBarriers(scene) {
     if (!this.props) return;
